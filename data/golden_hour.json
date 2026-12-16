@@ -1,0 +1,58 @@
+{
+  "id": "golden-hour",
+  "title": "The Golden Hour: Indian Cyber Fraud Emergency Response",
+  "description": "A five-step guide to follow immediately after discovering financial cyber fraud in India.",
+  "country": "India",
+  "steps": [
+    {
+      "step": 1,
+      "title": "Call Your Bank",
+      "action": "Immediately contact your bank's official helpline. Report the fraudulent transaction and request that the affected account, card, or payment instrument be secured or blocked.",
+      "priority": "critical"
+    },
+    {
+      "step": 2,
+      "title": "Report the Fraud",
+      "action": "Call the national cybercrime helpline 1930 immediately. Alternatively, submit a complaint through the official National Cyber Crime Reporting Portal at https://cybercrime.gov.in/. If you call 1930, complete the portal complaint as instructed.",
+      "priority": "critical",
+      "resources": [
+        "https://cybercrime.gov.in/"
+      ]
+    },
+    {
+      "step": 3,
+      "title": "Secure Your Accounts",
+      "action": "Change compromised banking and email passwords, block affected cards, secure UPI access, revoke suspicious sessions, and enable two-factor authentication.",
+      "priority": "high"
+    },
+    {
+      "step": 4,
+      "title": "Preserve Evidence",
+      "action": "Save transaction IDs, bank statements, SMS alerts, screenshots, suspicious phone numbers, UPI IDs, email messages, and complaint acknowledgement numbers. Do not delete relevant messages.",
+      "priority": "high"
+    },
+    {
+      "step": 5,
+      "title": "Follow Up",
+      "action": "Follow up with your bank and cybercrime authorities using your complaint acknowledgement number. Keep records of communications and escalate unresolved banking complaints through the RBI Complaint Management System when applicable.",
+      "priority": "high",
+      "resources": [
+        "https://cms.rbi.org.in/"
+      ]
+    }
+  ],
+  "official_sources": [
+    {
+      "name": "Ministry of Home Affairs - National Cyber Crime Reporting Portal",
+      "url": "https://cybercrime.gov.in/"
+    },
+    {
+      "name": "Reserve Bank of India",
+      "url": "https://www.rbi.org.in/"
+    },
+    {
+      "name": "RBI Complaint Management System",
+      "url": "https://cms.rbi.org.in/"
+    }
+  ]
+}
