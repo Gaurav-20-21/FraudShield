@@ -1,0 +1,66 @@
+{
+  "id": "awareness-tips",
+  "title": "Cyber Safety & Fraud Awareness",
+  "country": "India",
+  "cyber_safety_tips": {
+    "title": "10 Cyber Safety Tips",
+    "items": [
+      "Enable two-factor authentication (2FA) on your email, banking, and social media accounts.",
+      "Verify the recipient's name and UPI ID before entering your UPI PIN.",
+      "Never enter your UPI PIN or scan a QR code to receive money or refunds.",
+      "Keep your phone, banking apps, and UPI apps updated from official app stores only.",
+      "Check your SMS alerts and bank statements regularly for unfamiliar debits.",
+      "Never install screen-sharing apps like AnyDesk or TeamViewer at a caller's request.",
+      "Treat unexpected messages claiming urgent account blocking, KYC expiry, or electricity disconnection as red flags.",
+      "Always verify money requests from friends or relatives by calling them on a known number.",
+      "Use strong, unique passwords for banking and primary email accounts.",
+      "If you lose money to online fraud, contact your bank immediately and report to 1930 or https://cybercrime.gov.in/."
+    ]
+  },
+  "never_share": {
+    "title": "5 Things You Should Never Share",
+    "warning": "No bank employee, police officer, government official, or customer care agent will ever ask for these details.",
+    "items": [
+      {
+        "name": "OTP (One-Time Password)",
+        "why": "Allows attackers to approve payments or take over your accounts."
+      },
+      {
+        "name": "UPI PIN",
+        "why": "Authorizes money to leave your bank account—never needed to receive funds."
+      },
+      {
+        "name": "ATM / Debit Card PIN",
+        "why": "Used to withdraw cash and authenticate card transactions."
+      },
+      {
+        "name": "CVV (3-digit card security code)",
+        "why": "Used alongside your card number to make online payments."
+      },
+      {
+        "name": "Net-Banking Password",
+        "why": "Gives full access to view and transfer funds from your bank account."
+      }
+    ]
+  },
+  "suspicious_links": {
+    "title": "What to Do With Suspicious Links",
+    "items": [
+      "Do not click or tap the link—even out of curiosity or to unsubscribe.",
+      "Check the full domain spelling carefully for lookalike letters or unusual endings (such as .xyz, .top, or random numbers).",
+      "Never enter your login ID, password, card details, or OTP on a page opened from an SMS, email, or WhatsApp link.",
+      "Verify independently by opening the official app or typing the organization's known website address directly in your browser.",
+      "If you accidentally clicked a link and entered banking details, change your password immediately and alert your bank."
+    ]
+  },
+  "fake_customer_care": {
+    "title": "How to Spot Fake Customer Care Numbers",
+    "items": [
+      "Never trust helpline numbers found in random Google search results, ads, social media comments, or forwarded messages.",
+      "Only use official customer care numbers printed on the back of your debit/credit card or listed inside the official bank/app website.",
+      "Hang up immediately if a caller pressures you to act fast, asks for an OTP/UPI PIN, or tells you to install a remote-access app.",
+      "Be cautious of personal mobile numbers posing as official bank or courier support desks.",
+      "Remember that official support teams will never ask you to transfer a small 'verification' amount to unlock a refund."
+    ]
+  }
+}
