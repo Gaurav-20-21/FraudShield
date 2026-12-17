@@ -1,10 +1,55 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>FraudShield</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FraudShield — Detect the Threat. Stop the Fraud. Take Action.</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
 </head>
 <body>
-    <h1>FraudShield is running</h1>
-    <p>Backend is ready. Frontend coming from Person B.</p>
+  <div class="container">
+    <header>
+      <div class="brand">Fraud<span>Shield</span></div>
+      <nav>
+        <a href="#checker"><button type="button" class="nav-btn">Checker</button></a>
+        <a href="#result"><button type="button" class="nav-btn">Result</button></a>
+        <a href="#emergency"><button type="button" class="nav-btn">Emergency Help</button></a>
+      </nav>
+    </header>
+
+    <section id="checker" class="card">
+      <h1>Check a Link or Suspicious Message</h1>
+      <p class="subtitle">Paste a URL or SMS/WhatsApp message to spot common fraud red flags.</p>
+
+      <label for="url-input">Suspicious Link (URL)</label>
+      <input id="url-input" type="text" placeholder="https://example-suspicious-link.com" />
+
+      <label for="msg-input">Suspicious Message</label>
+      <textarea id="msg-input" placeholder="Paste SMS, UPI/bank alert, job offer, or KYC warning..."></textarea>
+
+      <div class="actions">
+        <button id="check-btn" type="button" class="btn-primary">Check Now</button>
+        <button id="clear-btn" type="button" class="btn-secondary">Clear</button>
+      </div>
+    </section>
+
+    <section id="result" class="card">
+      <div id="risk-badge" class="badge">Awaiting Input</div>
+      <h2>Analysis Summary</h2>
+      <p id="result-text" class="subtitle">Run a check above to see detected red flags and next steps.</p>
+      <p class="note">Note: Heuristic checks help spot common patterns and do not guarantee complete safety.</p>
+    </section>
+
+    <section id="emergency" class="card">
+      <h2>Already Faced Fraud? Act Fast</h2>
+      <p class="subtitle">Follow these immediate steps to protect your account and preserve evidence:</p>
+      <ol class="steps">
+        <li>Block cards/UPI and contact your bank's official helpline immediately.</li>
+        <li>Take screenshots and save transaction IDs, phone numbers, and URLs.</li>
+        <li>Report promptly through official cybercrime reporting channels—avoid "recovery agents."</li>
+      </ol>
+    </section>
+  </div>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 </html>
