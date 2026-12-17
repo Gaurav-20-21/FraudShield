@@ -1,0 +1,569 @@
+[
+  {
+    "id": "upi-payment-fraud",
+    "name": "UPI Payment Fraud",
+    "what_it_is": "UPI payment fraud occurs when criminals manipulate users into authorizing unauthorized payments or trick them into sending money through fraudulent UPI transactions.",
+    "how_it_happens": [
+      "Scammers send fake payment requests through UPI applications.",
+      "Fraudsters pretend to be buyers and send fake payment screenshots.",
+      "Criminals trick victims into entering their UPI PIN to receive money.",
+      "Scammers impersonate bank representatives and manipulate victims into approving transactions."
+    ],
+    "warning_signs": [
+      "Unexpected collect requests asking you to approve a payment.",
+      "Someone asks you to enter your UPI PIN to receive money.",
+      "Payment confirmation screenshots without actual credit in your bank account.",
+      "Unknown UPI transactions or unexplained debit notifications.",
+      "Pressure to complete a payment immediately."
+    ],
+    "how_to_avoid": [
+      "Never enter your UPI PIN to receive money.",
+      "Verify the recipient's name and UPI ID before making payments.",
+      "Check your bank balance and transaction history instead of trusting screenshots.",
+      "Reject unexpected payment requests.",
+      "Use only official UPI applications and keep them updated."
+    ],
+    "victim_steps": [
+      "Immediately contact your bank and report the unauthorized transaction.",
+      "Call the national cybercrime helpline 1930.",
+      "Register a complaint at https://cybercrime.gov.in/.",
+      "Preserve UPI transaction IDs, UTR numbers, screenshots and bank notifications.",
+      "Secure your UPI application and follow your bank's instructions."
+    ],
+    "red_flag_keywords": [
+      "UPI collect request",
+      "approve payment",
+      "enter UPI PIN",
+      "receive money",
+      "payment pending",
+      "refund processing",
+      "scan QR to receive",
+      "instant payment",
+      "UPI verification",
+      "unknown UPI transaction"
+    ]
+  },
+  {
+    "id": "fake-customer-care-fraud",
+    "name": "Fake Customer Care Fraud",
+    "what_it_is": "Fake customer care fraud involves criminals impersonating representatives of banks, payment applications, delivery companies or other service providers to steal money or confidential information.",
+    "how_it_happens": [
+      "Scammers publish fake customer care numbers on search engines and social media.",
+      "Fraudsters impersonate bank or payment application support agents.",
+      "Victims are asked to install remote-access applications.",
+      "Criminals request OTPs, PINs or passwords under the excuse of account verification.",
+      "Fake support agents send malicious links disguised as complaint or refund forms."
+    ],
+    "warning_signs": [
+      "Customer care agents unexpectedly ask for OTPs or UPI PINs.",
+      "Requests to install screen-sharing or remote-access applications.",
+      "Unverified customer care numbers found through random websites.",
+      "Threats of account suspension unless immediate action is taken.",
+      "Requests to transfer money for verification or refunds."
+    ],
+    "how_to_avoid": [
+      "Find customer care numbers only through official websites or applications.",
+      "Never share OTPs, PINs, CVVs or passwords with anyone.",
+      "Never install remote-access applications at the request of unknown callers.",
+      "Do not trust phone numbers posted in random comments or advertisements.",
+      "Disconnect suspicious calls and independently contact the organization."
+    ],
+    "victim_steps": [
+      "Disconnect communication with the suspected fraudster.",
+      "Contact your bank immediately if financial information was exposed.",
+      "Block affected cards or payment instruments when necessary.",
+      "Report the incident by calling 1930.",
+      "File a complaint at https://cybercrime.gov.in/ and preserve call records, numbers and messages."
+    ],
+    "red_flag_keywords": [
+      "customer care number",
+      "bank verification",
+      "refund agent",
+      "remote access",
+      "AnyDesk",
+      "screen sharing",
+      "account verification",
+      "KYC update",
+      "support executive",
+      "share OTP",
+      "technical support"
+    ]
+  },
+  {
+    "id": "phishing-website-fraud",
+    "name": "Phishing Website Fraud",
+    "what_it_is": "Phishing website fraud occurs when criminals create fake websites resembling legitimate banking, government, shopping or payment portals to steal login credentials, financial information or personal data.",
+    "how_it_happens": [
+      "Scammers send fraudulent links through SMS, email or social media.",
+      "Fake websites imitate legitimate banking and payment portals.",
+      "Victims are tricked into entering usernames, passwords or financial details.",
+      "Fraudsters use collected information to access accounts or conduct unauthorized transactions.",
+      "Fake websites may display urgent security alerts to pressure visitors."
+    ],
+    "warning_signs": [
+      "Website addresses containing spelling mistakes or unusual domains.",
+      "Unexpected messages asking users to verify their accounts.",
+      "Suspicious shortened URLs.",
+      "Websites requesting unnecessary financial information.",
+      "Urgent warnings about account suspension or blocked services."
+    ],
+    "how_to_avoid": [
+      "Type official website addresses directly into your browser.",
+      "Check the complete domain name before entering information.",
+      "Avoid clicking suspicious links received through unsolicited messages.",
+      "Never enter banking credentials on unverified websites.",
+      "Use updated browsers and security software."
+    ],
+    "victim_steps": [
+      "Immediately close the suspicious website.",
+      "Change compromised passwords using the official website or application.",
+      "Contact your bank if financial credentials were entered.",
+      "Report unauthorized transactions through 1930.",
+      "Preserve the suspicious URL, messages, screenshots and transaction records.",
+      "Submit a complaint through https://cybercrime.gov.in/."
+    ],
+    "red_flag_keywords": [
+      "verify your account",
+      "account suspended",
+      "update KYC",
+      "click this link",
+      "urgent verification",
+      "password expired",
+      "bank login",
+      "security alert",
+      "claim reward",
+      "free gift",
+      "unusual login"
+    ]
+  },
+  {
+    "id": "otp-account-takeover",
+    "name": "OTP and Account Takeover Fraud",
+    "what_it_is": "OTP and account takeover fraud occurs when criminals obtain authentication information or exploit account recovery processes to gain unauthorized access to a victim's banking, email, social media or other online accounts.",
+    "how_it_happens": [
+      "Scammers impersonate bank representatives and request OTPs.",
+      "Fraudsters trick victims into sharing verification codes.",
+      "Criminals exploit compromised passwords or account recovery procedures.",
+      "Attackers use stolen credentials to access accounts and change security settings.",
+      "Victims receive fake alerts asking them to confirm suspicious login activity."
+    ],
+    "warning_signs": [
+      "Unexpected OTP messages for transactions you did not initiate.",
+      "Login alerts from unknown devices or locations.",
+      "Password reset notifications you did not request.",
+      "Unexpected account logout or changed recovery details.",
+      "Messages asking you to forward verification codes."
+    ],
+    "how_to_avoid": [
+      "Never share OTPs or authentication codes with anyone.",
+      "Use unique and strong passwords for important accounts.",
+      "Enable two-factor authentication.",
+      "Never approve unexpected login or authentication requests.",
+      "Regularly review active sessions and connected devices."
+    ],
+    "victim_steps": [
+      "Change compromised passwords immediately using official services.",
+      "Terminate unknown active sessions and revoke suspicious access.",
+      "Contact your bank if financial accounts are affected.",
+      "Secure your registered email and mobile accounts.",
+      "Report financial cyber fraud through 1930 and https://cybercrime.gov.in/.",
+      "Preserve suspicious login alerts, emails and transaction records."
+    ],
+    "red_flag_keywords": [
+      "share OTP",
+      "verification code",
+      "account takeover",
+      "unauthorized login",
+      "password reset",
+      "login verification",
+      "account recovery",
+      "security code",
+      "unknown device login",
+      "forward OTP"
+    ]
+  },
+  {
+    "id": "fake-job-fraud",
+    "name": "Fake Job and Work-from-Home Fraud",
+    "what_it_is": "Fake job and work-from-home fraud involves criminals advertising nonexistent employment opportunities and demanding registration fees, deposits or payments in exchange for promised jobs or earnings.",
+    "how_it_happens": [
+      "Scammers advertise fake vacancies through messaging applications and social media.",
+      "Fraudsters promise unusually high salaries for simple online tasks.",
+      "Victims are asked to pay registration, training or verification fees.",
+      "Criminals offer fake task-based jobs and demand additional deposits to unlock earnings.",
+      "Fraudsters display fabricated payment screenshots to build trust."
+    ],
+    "warning_signs": [
+      "Guaranteed high income for minimal work.",
+      "Requests for registration fees before employment.",
+      "Recruitment without a proper interview or verification process.",
+      "Demands for deposits to unlock task earnings.",
+      "Communication exclusively through suspicious messaging accounts."
+    ],
+    "how_to_avoid": [
+      "Verify employers through official company websites.",
+      "Research company registration and recruitment details.",
+      "Never pay deposits to obtain promised employment.",
+      "Be suspicious of guaranteed earnings and unrealistic salary claims.",
+      "Avoid sharing sensitive financial information with unverified recruiters."
+    ],
+    "victim_steps": [
+      "Stop communicating with the suspected recruiter.",
+      "Do not make additional deposits to recover previous payments.",
+      "Contact your bank if money was transferred.",
+      "Call 1930 to report financial cyber fraud.",
+      "Submit a complaint through https://cybercrime.gov.in/.",
+      "Preserve job advertisements, chats, payment receipts and recruiter details."
+    ],
+    "red_flag_keywords": [
+      "work from home",
+      "daily income",
+      "easy money",
+      "registration fee",
+      "joining fee",
+      "task completion",
+      "prepaid task",
+      "investment deposit",
+      "guaranteed salary",
+      "earn from home",
+      "unlock earnings"
+    ]
+  },
+  {
+    "id": "investment-trading-scam",
+    "name": "Investment and Trading Scams",
+    "what_it_is": "Investment and trading scams involve criminals promoting fraudulent investment opportunities, fake trading platforms or unrealistic returns to steal money from individuals.",
+    "how_it_happens": [
+      "Scammers promote fake investment schemes through social media and messaging groups.",
+      "Fraudsters impersonate financial advisors or investment professionals.",
+      "Victims are shown fabricated profits on fake trading applications.",
+      "Criminals demand additional deposits to withdraw supposed earnings.",
+      "Fraudsters promise guaranteed returns with little or no investment risk."
+    ],
+    "warning_signs": [
+      "Guaranteed or unusually high returns.",
+      "Pressure to invest immediately.",
+      "Unverified trading platforms or investment applications.",
+      "Requests to transfer funds to personal accounts.",
+      "Withdrawal restrictions or unexpected withdrawal fees.",
+      "Investment advice from unknown messaging groups."
+    ],
+    "how_to_avoid": [
+      "Verify financial intermediaries through official regulatory resources.",
+      "Research investment platforms before transferring money.",
+      "Never trust guaranteed profit claims.",
+      "Avoid transferring money to unknown personal accounts.",
+      "Understand the investment and associated risks before investing."
+    ],
+    "victim_steps": [
+      "Stop transferring additional money.",
+      "Contact your bank immediately to report suspicious transactions.",
+      "Preserve transaction records, platform URLs and conversations.",
+      "Call 1930 to report financial cyber fraud.",
+      "File a complaint at https://cybercrime.gov.in/.",
+      "Report suspected securities-market misconduct through appropriate SEBI channels when applicable."
+    ],
+    "red_flag_keywords": [
+      "guaranteed returns",
+      "double your money",
+      "daily profit",
+      "stock tips",
+      "VIP trading group",
+      "investment opportunity",
+      "risk free investment",
+      "trading signals",
+      "withdrawal fee",
+      "exclusive investment",
+      "limited time investment"
+    ]
+  },
+  {
+    "id": "digital-arrest-scam",
+    "name": "Digital Arrest Scams",
+    "what_it_is": "Digital arrest scams involve criminals impersonating police officers, government officials or investigative agencies and threatening victims with fabricated legal cases, arrest warrants or investigations through video calls and phone calls.",
+    "how_it_happens": [
+      "Scammers call victims while pretending to represent law enforcement agencies.",
+      "Fraudsters claim that illegal packages, suspicious transactions or criminal activities are linked to the victim.",
+      "Criminals use fake identification cards, documents and video-call backgrounds.",
+      "Victims are threatened with arrest unless they transfer money.",
+      "Fraudsters demand financial information under the excuse of account verification or investigation."
+    ],
+    "warning_signs": [
+      "Threats of immediate arrest over a phone or video call.",
+      "Demands to remain on a continuous video call.",
+      "Instructions not to contact family members or other authorities.",
+      "Requests to transfer money for police verification or clearance.",
+      "Fake warrants or government identification documents.",
+      "Threats involving fabricated legal proceedings."
+    ],
+    "how_to_avoid": [
+      "Remember that digital arrest through video calls is not a legitimate legal procedure.",
+      "Never transfer money because of threats made over a phone call.",
+      "Independently verify claims with the relevant government agency.",
+      "Do not share financial credentials or identity documents with unknown callers.",
+      "Inform trusted family members when receiving threatening calls."
+    ],
+    "victim_steps": [
+      "End the suspicious call and avoid further communication.",
+      "Do not transfer money to the caller.",
+      "Contact your bank immediately if a payment was made.",
+      "Call 1930 to report financial cyber fraud.",
+      "File a complaint through https://cybercrime.gov.in/.",
+      "Preserve call recordings where lawfully available, phone numbers, messages and fake documents."
+    ],
+    "red_flag_keywords": [
+      "digital arrest",
+      "police verification",
+      "CBI investigation",
+      "customs case",
+      "arrest warrant",
+      "legal clearance",
+      "money laundering case",
+      "video surveillance",
+      "do not disconnect",
+      "confidential investigation",
+      "transfer money for verification"
+    ]
+  },
+  {
+    "id": "online-shopping-fraud",
+    "name": "Online Shopping Fraud",
+    "what_it_is": "Online shopping fraud occurs when criminals deceive customers through fake shopping websites, fraudulent sellers, counterfeit products or payment scams involving online purchases.",
+    "how_it_happens": [
+      "Scammers create fake shopping websites offering unrealistic discounts.",
+      "Fraudulent sellers advertise products through social media.",
+      "Victims pay for products that are never delivered.",
+      "Criminals send counterfeit or completely different products.",
+      "Fraudsters request additional payments through fake delivery or refund messages."
+    ],
+    "warning_signs": [
+      "Prices significantly lower than normal market rates.",
+      "Websites without reliable contact information or return policies.",
+      "Sellers demanding advance payments through personal UPI IDs.",
+      "Unexpected delivery or refund links.",
+      "Repeated excuses for delayed delivery.",
+      "Requests for additional payment to release a parcel."
+    ],
+    "how_to_avoid": [
+      "Purchase from established and verified shopping platforms.",
+      "Check seller ratings and independent customer reviews.",
+      "Verify return, refund and cancellation policies.",
+      "Avoid payments to suspicious personal accounts.",
+      "Use official payment methods and retain transaction records."
+    ],
+    "victim_steps": [
+      "Contact the shopping platform or seller through official channels.",
+      "Contact your bank or payment provider if a fraudulent payment occurred.",
+      "Preserve order IDs, invoices, payment receipts and seller details.",
+      "Report financial cyber fraud through 1930.",
+      "Submit a complaint at https://cybercrime.gov.in/.",
+      "Keep screenshots of advertisements, product listings and conversations."
+    ],
+    "red_flag_keywords": [
+      "huge discount",
+      "limited stock",
+      "flash sale",
+      "advance payment",
+      "refund link",
+      "delivery charge",
+      "parcel release fee",
+      "exclusive offer",
+      "cheap branded products",
+      "payment confirmation",
+      "order cancellation"
+    ]
+  },
+  {
+    "id": "loan-app-fraud",
+    "name": "Loan App Fraud",
+    "what_it_is": "Loan app fraud involves deceptive mobile applications or unregulated lenders that exploit borrowers through hidden charges, unauthorized data access, harassment, identity misuse or fraudulent loan collection practices.",
+    "how_it_happens": [
+      "Fraudsters advertise instant loans through suspicious mobile applications.",
+      "Fake lending applications request unnecessary access to contacts, photographs and personal data.",
+      "Victims are charged hidden processing fees or upfront payments.",
+      "Criminals misuse personal information to threaten or harass borrowers.",
+      "Fraudulent lenders demand excessive payments through threatening messages."
+    ],
+    "warning_signs": [
+      "Loan approval without proper verification.",
+      "Demands for upfront payments before loan disbursement.",
+      "Applications requesting unnecessary access to contacts and photographs.",
+      "Threatening calls or messages to borrowers and their contacts.",
+      "Unclear interest rates and repayment terms.",
+      "No verifiable lender or company information."
+    ],
+    "how_to_avoid": [
+      "Verify the lending institution and its association with an RBI-regulated entity.",
+      "Check loan terms, interest rates and charges before accepting an offer.",
+      "Download applications only from trusted sources.",
+      "Review application permissions carefully.",
+      "Never pay suspicious upfront charges to unknown lenders.",
+      "Avoid sharing unnecessary personal information."
+    ],
+    "victim_steps": [
+      "Stop sharing personal and financial information with the suspicious application.",
+      "Contact your bank if unauthorized transactions occurred.",
+      "Revoke unnecessary application permissions and secure affected accounts.",
+      "Preserve loan agreements, payment receipts, messages and threatening communications.",
+      "Report financial cyber fraud through 1930 and https://cybercrime.gov.in/.",
+      "Report suspected unlawful lending practices through appropriate regulatory or law-enforcement channels."
+    ],
+    "red_flag_keywords": [
+      "instant loan",
+      "guaranteed loan approval",
+      "processing fee",
+      "advance loan fee",
+      "zero documentation",
+      "contacts permission",
+      "loan recovery",
+      "instant disbursement",
+      "hidden charges",
+      "loan settlement",
+      "pay before approval"
+    ]
+  },
+  {
+    "id": "qr-payment-request-scam",
+    "name": "QR Code and Payment Request Scams",
+    "what_it_is": "QR code and payment request scams involve criminals manipulating victims into scanning fraudulent QR codes or approving payment requests under the false promise of receiving money, refunds or rewards.",
+    "how_it_happens": [
+      "Scammers send QR codes claiming they are required to receive payments.",
+      "Fraudsters replace legitimate QR codes with their own payment addresses.",
+      "Criminals send fake refund requests through UPI applications.",
+      "Victims are tricked into entering their UPI PIN after scanning a QR code.",
+      "Fraudsters use fake payment confirmation messages to create a false sense of trust."
+    ],
+    "warning_signs": [
+      "Someone asks you to scan a QR code to receive money.",
+      "Unexpected payment requests from unknown individuals.",
+      "QR codes received through unsolicited messages.",
+      "Requests to enter a UPI PIN to claim refunds or rewards.",
+      "Payment recipient details do not match the intended recipient."
+    ],
+    "how_to_avoid": [
+      "Remember that scanning a QR code for a UPI payment generally initiates a payment, not receipt of money.",
+      "Never enter your UPI PIN to receive money.",
+      "Verify the recipient's name and payment details before approving transactions.",
+      "Avoid scanning suspicious QR codes.",
+      "Reject unexpected collect requests."
+    ],
+    "victim_steps": [
+      "Immediately contact your bank if an unauthorized payment occurs.",
+      "Request assistance in securing the affected payment instrument.",
+      "Call 1930 to report financial cyber fraud.",
+      "Submit a complaint through https://cybercrime.gov.in/.",
+      "Preserve the QR code, payment request, UTR and screenshots.",
+      "Follow up with your bank using the complaint reference number."
+    ],
+    "red_flag_keywords": [
+      "scan QR to receive",
+      "receive payment",
+      "claim refund",
+      "cashback QR",
+      "payment request",
+      "UPI PIN required",
+      "instant refund",
+      "collect request",
+      "QR verification",
+      "reward payment",
+      "scan and earn"
+    ]
+  },
+  {
+    "id": "social-media-impersonation",
+    "name": "Social Media Impersonation",
+    "what_it_is": "Social media impersonation occurs when criminals create fake profiles or compromise legitimate accounts to pretend to be another person, business or organization and deceive their contacts.",
+    "how_it_happens": [
+      "Scammers create duplicate profiles using another person's photographs and identity.",
+      "Fraudsters hack legitimate accounts and send messages requesting money.",
+      "Criminals impersonate friends or relatives and claim to have an emergency.",
+      "Fake business accounts advertise fraudulent offers or services.",
+      "Attackers use stolen personal information to make impersonation more convincing."
+    ],
+    "warning_signs": [
+      "Unexpected financial requests from social media contacts.",
+      "Duplicate profiles using familiar photographs.",
+      "Messages asking for urgent financial assistance.",
+      "Unusual links sent by friends or relatives.",
+      "Requests to share verification codes.",
+      "Accounts with recently created profiles and suspicious activity."
+    ],
+    "how_to_avoid": [
+      "Verify unusual money requests through a separate communication channel.",
+      "Enable two-factor authentication on social media accounts.",
+      "Avoid clicking suspicious links received through direct messages.",
+      "Do not share OTPs or account recovery codes.",
+      "Limit public access to personal information.",
+      "Report fake profiles through the platform's official reporting tools."
+    ],
+    "victim_steps": [
+      "Report the fake or compromised profile to the relevant social media platform.",
+      "Secure your account and change compromised passwords.",
+      "Warn friends and family if your account has been impersonated or compromised.",
+      "Contact your bank if money was transferred.",
+      "Report financial cyber fraud through 1930.",
+      "Preserve profile URLs, screenshots, chat messages and payment records."
+    ],
+    "red_flag_keywords": [
+      "urgent money",
+      "help me financially",
+      "new account",
+      "duplicate profile",
+      "account hacked",
+      "emergency transfer",
+      "send money urgently",
+      "verify your identity",
+      "share verification code",
+      "impersonation account",
+      "fake profile"
+    ]
+  },
+  {
+    "id": "sim-swapping-fraud",
+    "name": "SIM Swapping Fraud",
+    "what_it_is": "SIM swapping fraud occurs when criminals fraudulently obtain control of a victim's mobile number by convincing a telecom operator to issue a replacement SIM or by exploiting weaknesses in the SIM replacement process.",
+    "how_it_happens": [
+      "Scammers collect personal information about the victim.",
+      "Fraudsters impersonate the legitimate subscriber to request a replacement SIM.",
+      "Criminals exploit weaknesses in telecom verification procedures.",
+      "Once the victim's number is transferred, fraudsters may receive calls and SMS messages intended for the victim.",
+      "Attackers may attempt unauthorized access to banking and other accounts linked to the mobile number."
+    ],
+    "warning_signs": [
+      "Sudden loss of mobile network connectivity without a clear reason.",
+      "Unexpected SIM replacement or activation notifications.",
+      "Inability to receive calls or SMS messages.",
+      "Unexpected banking OTP or account recovery notifications.",
+      "Alerts about unauthorized account access."
+    ],
+    "how_to_avoid": [
+      "Never share personal verification details or OTPs with unknown callers.",
+      "Protect personal information used for SIM replacement verification.",
+      "Contact your telecom operator immediately if your SIM unexpectedly loses service.",
+      "Use additional account security methods where available.",
+      "Monitor banking and email accounts for suspicious activity."
+    ],
+    "victim_steps": [
+      "Immediately contact your telecom operator through official channels.",
+      "Request investigation and restoration or suspension of the affected mobile number.",
+      "Contact your bank and secure accounts linked to the number.",
+      "Change compromised passwords and review suspicious account activity.",
+      "Call 1930 if financial fraud has occurred.",
+      "Submit a complaint at https://cybercrime.gov.in/.",
+      "Preserve telecom notifications, banking alerts and suspicious transaction records."
+    ],
+    "red_flag_keywords": [
+      "SIM replacement",
+      "SIM swap",
+      "duplicate SIM",
+      "mobile network disconnected",
+      "SIM deactivation",
+      "number porting",
+      "OTP interception",
+      "SIM activation",
+      "mobile number takeover",
+      "unauthorized SIM",
+      "network unavailable"
+    ]
+  }
+]
