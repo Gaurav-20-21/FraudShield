@@ -1,0 +1,422 @@
+[
+  {
+    "id": 1,
+    "label": "scam",
+    "category": "upi-payment-fraud",
+    "expected_risk": "high",
+    "text": "I accidentally sent Rs 5,000 to your PhonePe. Please approve the UPI collect request and enter your UPI PIN to receive your refund back immediately."
+  },
+  {
+    "id": 2,
+    "label": "scam",
+    "category": "upi-payment-fraud",
+    "expected_risk": "high",
+    "text": "OLX Buyer: Payment of Rs 14,500 is pending on GPay. Open your UPI app, accept the payment request of Rs 14,500 and enter PIN to receive money into your account."
+  },
+  {
+    "id": 3,
+    "label": "scam",
+    "category": "upi-payment-fraud",
+    "expected_risk": "high",
+    "text": "Cashback reward of Rs 2,500 credited to your Paytm wallet! Tap to approve UPI verification request within 10 minutes or reward expires: http://paytm-claim-bonus.xyz"
+  },
+  {
+    "id": 4,
+    "label": "scam",
+    "category": "fake-customer-care-fraud",
+    "expected_risk": "high",
+    "text": "Dear customer, your refund of Rs 1,899 is stuck. Call our 24x7 support executive at 98XXXXXXXX and install AnyDesk for instant bank verification."
+  },
+  {
+    "id": 5,
+    "label": "scam",
+    "category": "fake-customer-care-fraud",
+    "expected_risk": "high",
+    "text": "Urgent: Your courier parcel is on hold due to wrong address. Contact customer care number +91-91XXXXXXXX immediately for remote support and Rs 5 verification fee."
+  },
+  {
+    "id": 6,
+    "label": "scam",
+    "category": "fake-customer-care-fraud",
+    "expected_risk": "high",
+    "text": "Bank Helpdesk: Your debit card has an unauthorized charge. Share the OTP received on your phone and download TeamViewer QuickSupport to cancel the transaction."
+  },
+  {
+    "id": 7,
+    "label": "scam",
+    "category": "phishing-website-fraud",
+    "expected_risk": "high",
+    "text": "Dear SBI user, your YONO account will be suspended today due to expired PAN/KYC. Update KYC immediately: http://sbi-kyc-update-india.top/login"
+  },
+  {
+    "id": 8,
+    "label": "scam",
+    "category": "phishing-website-fraud",
+    "expected_risk": "high",
+    "text": "Dear consumer, your electricity power will be disconnected tonight at 9:30 PM because your previous month bill was not updated. Pay now: https://bit.ly/elec-bill-pay-2026"
+  },
+  {
+    "id": 9,
+    "label": "scam",
+    "category": "phishing-website-fraud",
+    "expected_risk": "high",
+    "text": "HDFC Security Alert: Unusual login detected from unknown device. Verify your account within 2 hours or net banking will be blocked: http://hdfcbank-verify-secure.xyz"
+  },
+  {
+    "id": 10,
+    "label": "scam",
+    "category": "otp-account-takeover",
+    "expected_risk": "high",
+    "text": "Hi, I mistakenly gave your mobile number for my WhatsApp verification code. Please forward the 6-digit OTP you just received."
+  },
+  {
+    "id": 11,
+    "label": "scam",
+    "category": "otp-account-takeover",
+    "expected_risk": "high",
+    "text": "ICICI Bank Alert: Confirm your account recovery by sharing your login verification OTP with our agent on call to prevent unauthorized access."
+  },
+  {
+    "id": 12,
+    "label": "scam",
+    "category": "fake-job-fraud",
+    "expected_risk": "high",
+    "text": "Work from home opportunity! Earn Rs 3,000 to Rs 8,000 daily by liking YouTube videos and rating hotels. Zero experience required. Message us on Telegram to join."
+  },
+  {
+    "id": 13,
+    "label": "scam",
+    "category": "fake-job-fraud",
+    "expected_risk": "high",
+    "text": "Congratulations! You are selected for Part-Time Data Entry job with guaranteed salary Rs 45,000/month. Pay Rs 1,500 registration fee to unlock task earnings."
+  },
+  {
+    "id": 14,
+    "label": "scam",
+    "category": "fake-job-fraud",
+    "expected_risk": "high",
+    "text": "Prepaid task batch #402 is open! Deposit Rs 5,000 and get Rs 6,800 back in 20 minutes. Instant withdrawal to your UPI account."
+  },
+  {
+    "id": 15,
+    "label": "scam",
+    "category": "investment-trading-scam",
+    "expected_risk": "high",
+    "text": "Join our VIP trading group for guaranteed returns of 15% daily! Exclusive IPO allotment and risk-free stock tips from institutional advisors."
+  },
+  {
+    "id": 16,
+    "label": "scam",
+    "category": "investment-trading-scam",
+    "expected_risk": "high",
+    "text": "Double your money in 7 days with our automated crypto trading signals. Transfer minimum Rs 10,000 to start earning daily profit."
+  },
+  {
+    "id": 17,
+    "label": "scam",
+    "category": "investment-trading-scam",
+    "expected_risk": "high",
+    "text": "Your trading profit of Rs 84,000 is ready for withdrawal. Pay a 10% withdrawal fee and tax clearance to the account provided to release funds."
+  },
+  {
+    "id": 18,
+    "label": "scam",
+    "category": "digital-arrest-scam",
+    "expected_risk": "high",
+    "text": "FedEx Customs Notice: An illegal parcel containing narcotics was found under your Aadhaar number. Stay on video call for CBI investigation and digital arrest clearance."
+  },
+  {
+    "id": 19,
+    "label": "scam",
+    "category": "digital-arrest-scam",
+    "expected_risk": "high",
+    "text": "Police Headquarters Alert: An arrest warrant has been issued in a money laundering case linked to your bank account. Do not disconnect or tell family members."
+  },
+  {
+    "id": 20,
+    "label": "scam",
+    "category": "digital-arrest-scam",
+    "expected_risk": "high",
+    "text": "For confidential investigation and legal clearance, transfer your bank balance to the RBI verification account immediately. Money will be returned after verification."
+  },
+  {
+    "id": 21,
+    "label": "scam",
+    "category": "online-shopping-fraud",
+    "expected_risk": "high",
+    "text": "Flash Sale! iPhone 16 Pro Max at 90% huge discount—only Rs 9,999! Limited stock, pay advance via UPI now: http://mega-electronics-sale.shop"
+  },
+  {
+    "id": 22,
+    "label": "scam",
+    "category": "online-shopping-fraud",
+    "expected_risk": "high",
+    "text": "Your order #IND9921 could not be delivered. Pay Rs 49 parcel release fee via this link to reschedule delivery immediately: http://india-post-reattempt.xyz"
+  },
+  {
+    "id": 23,
+    "label": "scam",
+    "category": "loan-app-fraud",
+    "expected_risk": "high",
+    "text": "Instant loan approval up to Rs 2,00,000 in 5 minutes! Zero documentation, low CIBIL accepted. Pay Rs 1,999 processing fee before approval to receive funds."
+  },
+  {
+    "id": 24,
+    "label": "scam",
+    "category": "loan-app-fraud",
+    "expected_risk": "high",
+    "text": "FINAL WARNING: Your overdue loan settlement must be paid today or we will send your photos and contacts list to everyone in your phonebook."
+  },
+  {
+    "id": 25,
+    "label": "scam",
+    "category": "qr-payment-request-scam",
+    "expected_risk": "high",
+    "text": "I am sending your advance payment of Rs 3,000. Scan this QR code and enter your UPI PIN to receive money into your account."
+  },
+  {
+    "id": 26,
+    "label": "scam",
+    "category": "qr-payment-request-scam",
+    "expected_risk": "high",
+    "text": "You won a Diwali cashback voucher! Scan and earn Rs 1,500 instant refund directly into PhonePe by entering your UPI PIN."
+  },
+  {
+    "id": 27,
+    "label": "scam",
+    "category": "social-media-impersonation",
+    "expected_risk": "high",
+    "text": "Hey, I lost my phone so I am texting from a new account. Need urgent money of Rs 8,000 for a hospital emergency transfer. Will return tomorrow morning."
+  },
+  {
+    "id": 28,
+    "label": "scam",
+    "category": "social-media-impersonation",
+    "expected_risk": "high",
+    "text": "Bro, I am stuck in an emergency and my UPI limit is full. Can you send Rs 4,500 to my friend's number right now? Very urgent!"
+  },
+  {
+    "id": 29,
+    "label": "scam",
+    "category": "sim-swapping-fraud",
+    "expected_risk": "high",
+    "text": "Telecom Alert: Your SIM card will be deactivated in 2 hours due to incomplete e-KYC. Reply with your 20-digit SIM number or click http://sim-upgrade-verify.top"
+  },
+  {
+    "id": 30,
+    "label": "scam",
+    "category": "sim-swapping-fraud",
+    "expected_risk": "high",
+    "text": "Free 5G SIM replacement approved for your number. Share the SMS verification code to avoid mobile network disconnection tonight."
+  },
+  {
+    "id": 31,
+    "label": "genuine",
+    "category": "bank-alert",
+    "expected_risk": "low",
+    "text": "Rs. 450.00 debited from HDFC Bank A/c XX4321 on 17-12-26 to Zomato via UPI. Info: 635123456789. Not you? Call 18002586161 to report."
+  },
+  {
+    "id": 32,
+    "label": "genuine",
+    "category": "bank-alert",
+    "expected_risk": "low",
+    "text": "Dear Customer, Your SBI A/c XXXXX1234 is credited by Rs. 2,500.00 on 17Dec26 by transfer from Rahul Sharma Ref No 635100998877. Available Bal: Rs. 12,430.50."
+  },
+  {
+    "id": 33,
+    "label": "genuine",
+    "category": "bank-alert",
+    "expected_risk": "low",
+    "text": "ICICI Bank Acct XX789 debited for Rs 1,299.00 on 17-Dec-26; Amazon Pay India credited. UPI:635198765432. Call 18002662 for dispute."
+  },
+  {
+    "id": 34,
+    "label": "genuine",
+    "category": "otp-warning",
+    "expected_risk": "low",
+    "text": "482910 is your OTP for transaction of INR 599.00 at Swiggy using HDFC Bank Card ending 8821. Valid for 5 mins. Do NOT share OTP with anyone."
+  },
+  {
+    "id": 35,
+    "label": "genuine",
+    "category": "otp-warning",
+    "expected_risk": "low",
+    "text": "Your One Time Password (OTP) for SBI NetBanking login is 739104. Never share this OTP with anyone. Bank staff never asks for OTP."
+  },
+  {
+    "id": 36,
+    "label": "genuine",
+    "category": "otp-warning",
+    "expected_risk": "low",
+    "text": "615209 is your Amazon verification code. Do not share it with anyone. If you did not request this, ignore this message."
+  },
+  {
+    "id": 37,
+    "label": "genuine",
+    "category": "bank-security-advisory",
+    "expected_risk": "low",
+    "text": "RBI Kehta Hai: Never share your OTP, UPI PIN, CVV, or password with anyone. In case of cyber fraud, dial 1930 or visit https://cybercrime.gov.in/."
+  },
+  {
+    "id": 38,
+    "label": "genuine",
+    "category": "bank-alert",
+    "expected_risk": "low",
+    "text": "Your Axis Bank Credit Card XX9012 statement for Dec 2026 is generated. Total due: Rs. 4,820.00. Due date: 05-01-2027. View details in Axis Mobile app."
+  },
+  {
+    "id": 39,
+    "label": "genuine",
+    "category": "bank-alert",
+    "expected_risk": "low",
+    "text": "Dear Customer, your recurring deposit of Rs. 2,000.00 has been processed successfully on 17-12-2026. Thank you for banking with Bank of Baroda."
+  },
+  {
+    "id": 40,
+    "label": "genuine",
+    "category": "bank-alert",
+    "expected_risk": "low",
+    "text": "Your NEFT transaction of Rs. 15,000.00 to A/c ending 5544 has been credited successfully on 17-12-2026. UTR: SBIN000123456789."
+  },
+  {
+    "id": 41,
+    "label": "genuine",
+    "category": "delivery-update",
+    "expected_risk": "low",
+    "text": "Your Amazon order #405-1234567-8901234 has been shipped and will arrive by Friday, 18 Dec. Track your package in the Amazon app."
+  },
+  {
+    "id": 42,
+    "label": "genuine",
+    "category": "delivery-update",
+    "expected_risk": "low",
+    "text": "Out for delivery: Your Flipkart order (Noise Smartwatch) will be delivered today. Share OTP 4921 only with the delivery agent at your doorstep."
+  },
+  {
+    "id": 43,
+    "label": "genuine",
+    "category": "delivery-update",
+    "expected_risk": "low",
+    "text": "Delhivery: Your shipment with AWB 1498273645123 has reached the Pune hub and is scheduled for delivery tomorrow."
+  },
+  {
+    "id": 44,
+    "label": "genuine",
+    "category": "utility-bill",
+    "expected_risk": "low",
+    "text": "MSEDCL: Your electricity bill for Consumer No 170012345678 is Rs. 1,140.00. Due date: 28-12-2026. Pay via official Mahavitaran app."
+  },
+  {
+    "id": 45,
+    "label": "genuine",
+    "category": "telecom-update",
+    "expected_risk": "low",
+    "text": "Jio: Recharge of Rs. 299 is successful for 98XXXXXXXX. Enjoy 1.5 GB/day data and unlimited calls for 28 days. View plan in MyJio app."
+  },
+  {
+    "id": 46,
+    "label": "genuine",
+    "category": "telecom-update",
+    "expected_risk": "low",
+    "text": "Airtel Alert: You have consumed 90% of your daily 1.5 GB high-speed data quota. Remaining data resets at midnight."
+  },
+  {
+    "id": 47,
+    "label": "genuine",
+    "category": "travel-booking",
+    "expected_risk": "low",
+    "text": "IRCTC: PNR 2451890321 confirmed. Train 12124 Deccan Queen, Pune Jn to CSMT on 20-12-26 at 07:15 AM. Coach C3, Seat 42."
+  },
+  {
+    "id": 48,
+    "label": "genuine",
+    "category": "travel-booking",
+    "expected_risk": "low",
+    "text": "IndiGo: Web check-in is open for flight 6E-204 from Pune to Bengaluru on 22 Dec. Please complete check-in on the official IndiGo app."
+  },
+  {
+    "id": 49,
+    "label": "genuine",
+    "category": "personal-upi",
+    "expected_risk": "low",
+    "text": "Hey, just sent you Rs 350 for lunch on GPay. Let me know once you receive it!"
+  },
+  {
+    "id": 50,
+    "label": "genuine",
+    "category": "personal-upi",
+    "expected_risk": "low",
+    "text": "Thanks for covering the cab fare today. I'll transfer Rs 220 to your PhonePe when I reach home."
+  },
+  {
+    "id": 51,
+    "label": "genuine",
+    "category": "college-notice",
+    "expected_risk": "low",
+    "text": "Reminder: Data Structures lab submission is tomorrow at 10 AM in Lab 3. Please bring your practical journal signed."
+  },
+  {
+    "id": 52,
+    "label": "genuine",
+    "category": "appointment",
+    "expected_risk": "low",
+    "text": "Your dental check-up appointment is confirmed for Saturday, 19 Dec at 11:30 AM. Reply YES to confirm or call the clinic reception to reschedule."
+  },
+  {
+    "id": 53,
+    "label": "genuine",
+    "category": "order-confirmation",
+    "expected_risk": "low",
+    "text": "Swiggy: Your order from Goodluck Cafe is confirmed and being prepared. Estimated arrival: 28 mins."
+  },
+  {
+    "id": 54,
+    "label": "genuine",
+    "category": "order-confirmation",
+    "expected_risk": "low",
+    "text": "Zomato: Your refund of Rs 180 for the missing item has been initiated to your original payment method. It will reflect within 3-5 business days."
+  },
+  {
+    "id": 55,
+    "label": "genuine",
+    "category": "bank-alert",
+    "expected_risk": "low",
+    "text": "Kotak Bank: Your UPI AutoPay mandate of Rs 199.00 for YouTube Premium is scheduled for deduction on 21-12-2026."
+  },
+  {
+    "id": 56,
+    "label": "genuine",
+    "category": "bank-security-advisory",
+    "expected_risk": "low",
+    "text": "Important: Your HDFC Bank debit card XX4412 was successfully used for an ATM withdrawal of Rs. 2,000.00 at JM Road, Pune on 17-12-26."
+  },
+  {
+    "id": 57,
+    "label": "genuine",
+    "category": "work-message",
+    "expected_risk": "low",
+    "text": "Team sync moved to 8:30 PM tonight. Please push your latest branch commits to GitHub before the call."
+  },
+  {
+    "id": 58,
+    "label": "genuine",
+    "category": "subscription",
+    "expected_risk": "low",
+    "text": "Google Play: Your receipt for Spotify Premium (Rs 119.00/month) dated 17 Dec 2026 has been sent to your registered Gmail address."
+  },
+  {
+    "id": 59,
+    "label": "genuine",
+    "category": "government-update",
+    "expected_risk": "low",
+    "text": "UIDAI: Your Aadhaar PVC card order SRN S12345678901234 has been dispatched via India Post Speed Post. Track on myaadhaar.uidai.gov.in."
+  },
+  {
+    "id": 60,
+    "label": "genuine",
+    "category": "personal-message",
+    "expected_risk": "low",
+    "text": "Reached home safely. Call me whenever you are free after dinner!"
+  }
+]
