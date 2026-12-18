@@ -42,47 +42,51 @@ function setBadgeState(label, levelClass) {
   riskBadge.textContent = label;
 }
 
-function analyzeInputs() {
+async function analyzeInputs() {
   const rawUrl = urlInput.value.trim();
   const rawMsg = msgInput.value.trim();
 
   if (!rawUrl && !rawMsg) {
     setBadgeState("No Input Provided", "badge-medium");
-    resultText.textContent = "Please paste a link or suspicious message above before clicking Check Now.";
+    resultText.textContent = "Please paste a link or suspicious message first.";
     return;
   }
 
-  const combined = `${rawUrl} ${rawMsg}`.toLowerCase();
-  const foundFlags = [];
+  setBadgeState("Checking...", "badge-medium");
+  resultText.textContent = "Talking to FraudShield backend...";
 
-  for (const word of redFlagWords) {
-    if (combined.includes(word)) {
-      foundFlags.push(`Keyword: "${word}"`);
-    }
-  }
+  try {
+    let endpoint = "/api/check-message";
+    let payload = { message: rawMsg };
 
-  const lowerUrl = rawUrl.toLowerCase();
-  if (lowerUrl) {
-    for (const part of riskyUrlParts) {
-      if (lowerUrl.includes(part)) {
-        foundFlags.push(`Link pattern: "${part}"`);
-      }
+    if (rawUrl) {
+      endpoint = "/api/check-url";
+      payload = { url: rawUrl };
     }
-    const slashCount = (lowerUrl.match(/\//g) || []).length;
-    if (slashCount >= 4) {
-      foundFlags.push("Long or multi-path URL structure");
-    }
-  }
 
-  if (foundFlags.length >= 3) {
-    setBadgeState("High Risk — Likely Scam", "badge-high");
-    resultText.textContent = `Detected ${foundFlags.length} red flags (${foundFlags.slice(0, 4).join(", ")}). Do not click links, share OTPs/PINs, or send money.`;
-  } else if (foundFlags.length >= 1) {
-    setBadgeState("Medium Risk — Be Cautious", "badge-medium");
-    resultText.textContent = `Spotted ${foundFlags.length} potential warning sign (${foundFlags.slice(0, 4).join(", ")}). Verify the sender through an official app or website first.`;
-  } else {
-    setBadgeState("Low Risk (Basic Check)", "badge-low");
-    resultText.textContent = "No common scam keywords or obvious link patterns were spotted in this quick check. Still stay careful with unexpected requests.";
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await response.json();
+
+    const level = (data.level || "Medium").toLowerCase();
+    if (level.includes("high")) {
+      setBadgeState(`High Risk (${data.score ?? "?"}/100)`, "badge-high");
+    } else if (level.includes("low")) {
+      setBadgeState(`Low Risk (${data.score ?? "?"}/100)`, "badge-low");
+    } else {
+      setBadgeState(`Medium Risk (${data.score ?? "?"}/100)`, "badge-medium");
+    }
+
+    const reasons = (data.reasons || []).join(", ");
+    const steps = (data.next_steps || []).join(" | ");
+    resultText.textContent = `Reasons: ${reasons || "None"} — Next steps: ${steps || "Stay cautious"}`;
+  } catch (err) {
+    setBadgeState("Connection Error", "badge-high");
+    resultText.textContent = "Could not reach backend. Make sure app.py is running.";
   }
 
   document.getElementById("result").scrollIntoView({ behavior: "smooth" });
