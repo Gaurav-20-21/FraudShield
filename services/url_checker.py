@@ -1,0 +1,291 @@
+
+import re
+import ipaddress
+from urllib.parse import urlsplit
+
+
+SHORTENERS = {
+    "bit.ly", "tinyurl.com", "t.co",
+    "is.gd", "cutt.ly", "rb.gy",
+    "shorturl.at", "ow.ly"
+}
+
+SUSPICIOUS_TLDS = {
+    "xyz", "top", "click", "work",
+    "support", "zip", "mov", "gq"
+}
+
+OFFICIAL_BRAND_DOMAINS = {
+    "google": ("google.com",),
+    "amazon": ("amazon.com", "amazon.in"),
+    "paypal": ("paypal.com",),
+    "microsoft": ("microsoft.com",),
+    "apple": ("apple.com",),
+    "paytm": ("paytm.com",),
+    "phonepe": ("phonepe.com",),
+    "sbi": ("sbi.co.in",),
+}
+
+
+def normalize_brand_lookalike(label):
+    """
+    Normalize a few common character substitutions
+    used in brand-impersonation domains.
+    """
+    label = label.lower()
+
+    replacements = {
+        "rn": "m",
+        "0": "o",
+        "1": "l",
+        "i": "l"
+    }
+
+    for old, new in replacements.items():
+        label = label.replace(old, new)
+
+    return label
+
+
+def contains_brand(label, brand):
+    label = label.lower()
+
+    # Check the original label first.
+    # This is important for short brands like SBI.
+    if len(brand) <= 3:
+        if brand in label.split("-"):
+            return True
+
+        normalized = normalize_brand_lookalike(label)
+
+        return brand in normalized.split("-")
+
+    normalized = normalize_brand_lookalike(label)
+
+    return brand in label or brand in normalized
+
+def is_official_domain(hostname, official_domains):
+    """
+    Accept an official domain and its genuine subdomains.
+
+    Example:
+        login.paypal.com -> official
+        paypal.com.fake-site.xyz -> not official
+    """
+    return any(
+        hostname == domain or hostname.endswith("." + domain)
+        for domain in official_domains
+    )
+
+
+def analyze_url(url):
+
+    if not isinstance(url, str):
+        raise ValueError("URL must be text.")
+
+    url = url.strip()
+
+    if not url:
+        raise ValueError("Please enter a URL.")
+
+    if len(url) > 2048:
+        raise ValueError("URL is too long.")
+
+    if re.search(r"[\s\\\x00-\x1f\x7f]", url):
+        raise ValueError("URL contains invalid whitespace or characters.")
+
+    # Reject malformed or unsupported explicit schemes.
+    if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", url) and "://" not in url:
+        raise ValueError("Please enter a valid HTTP or HTTPS URL.")
+
+    # Add HTTPS when the user enters a domain without a scheme.
+    if "://" not in url:
+        url = "https://" + url
+
+    try:
+        parsed = urlsplit(url)
+
+        if parsed.scheme.lower() not in ("http", "https"):
+            raise ValueError("Only HTTP and HTTPS URLs are supported.")
+
+        hostname = parsed.hostname
+
+        if not hostname:
+            raise ValueError("Invalid URL or missing domain.")
+
+        # Validate the port if one was provided.
+        # Accessing parsed.port also catches invalid port values.
+        port = parsed.port
+
+        if port is not None and not (1 <= port <= 65535):
+            raise ValueError("Invalid port number.")
+
+        original_hostname = hostname.rstrip(".").lower()
+
+        # Convert international domain names to ASCII.
+        hostname = (
+            original_hostname
+            .encode("idna")
+            .decode("ascii")
+            .lower()
+        )
+
+        if not hostname or len(hostname) > 253:
+            raise ValueError("Invalid domain name.")
+
+        # Check whether the hostname is an IP address.
+        try:
+            ipaddress.ip_address(hostname)
+            is_ip_address = True
+        except ValueError:
+            is_ip_address = False
+
+        # Validate ordinary domain labels.
+        if not is_ip_address:
+            labels = hostname.split(".")
+
+            if any(
+                not label
+                or len(label) > 63
+                or not re.fullmatch(r"[a-z0-9-]+", label)
+                or label.startswith("-")
+                or label.endswith("-")
+                for label in labels
+            ):
+                raise ValueError("Invalid domain name.")
+
+    except (ValueError, UnicodeError):
+        raise ValueError("Please enter a valid HTTP or HTTPS URL.")
+
+    score = 0
+    reasons = []
+
+    def add_risk(points, reason):
+        nonlocal score
+
+        if reason not in reasons:
+            score += points
+            reasons.append(reason)
+
+    # Rule 1: IP address instead of a domain name.
+    if is_ip_address:
+        add_risk(
+            25,
+            "Website uses an IP address instead of a domain name."
+        )
+
+    # Rule 2: HTTP instead of HTTPS.
+    if parsed.scheme.lower() == "http":
+        add_risk(
+            10,
+            "Website does not use HTTPS encryption."
+        )
+
+    # Rule 3: Known URL shorteners.
+    if any(
+        hostname == domain or hostname.endswith("." + domain)
+        for domain in SHORTENERS
+    ):
+        add_risk(
+            20,
+            "URL uses a known link-shortening service."
+        )
+
+    # Rule 4: Suspicious top-level domain.
+    if not is_ip_address:
+        tld = hostname.rsplit(".", 1)[-1]
+
+        if tld in SUSPICIOUS_TLDS:
+            add_risk(
+                10,
+                f"Website uses a less common domain extension: .{tld}"
+            )
+
+    # Rule 5: Excessive subdomains.
+    if not is_ip_address:
+        labels = hostname.split(".")
+
+        if len(labels) > 4:
+            add_risk(
+                10,
+                "Website contains an unusually large number of subdomains."
+            )
+
+    # Rule 6: Unusually long URL.
+    if len(url) > 100:
+        add_risk(
+            10,
+            "URL is unusually long."
+        )
+
+    # Rule 7: Internationalized or Punycode domain.
+    if (
+        not original_hostname.isascii()
+        or any(label.startswith("xn--") for label in hostname.split("."))
+    ):
+        add_risk(
+            20,
+            "Website uses an internationalized domain that needs extra verification."
+        )
+
+    # Rule 8: Possible brand impersonation.
+    if not is_ip_address:
+        for brand, official_domains in OFFICIAL_BRAND_DOMAINS.items():
+
+            brand_found = any(
+                contains_brand(label, brand)
+                for label in labels
+            )
+
+            if not brand_found:
+                continue
+
+            if not is_official_domain(hostname, official_domains):
+                add_risk(
+                    30,
+                    f"Domain may be impersonating the brand '{brand}'."
+                )
+                break
+
+    # Rule 9: Username or password embedded in URL.
+    if parsed.username is not None or parsed.password is not None:
+        add_risk(
+            25,
+            "URL contains embedded login credentials."
+        )
+
+    # Limit score to 100.
+    score = min(score, 100)
+
+    # Classify risk.
+    if score >= 60:
+        level = "High"
+    elif score >= 30:
+        level = "Medium"
+    else:
+        level = "Low"
+
+    # User guidance.
+    if reasons:
+        next_steps = [
+            "Avoid opening the website until it is verified.",
+            "Never enter OTP, PIN, CVV or passwords.",
+            "Verify the domain using the organisation's official website."
+        ]
+    else:
+        reasons = [
+            "No common suspicious URL patterns were detected."
+        ]
+
+        next_steps = [
+            "No common URL warning was detected, but this does not guarantee safety.",
+            "Verify the website before entering personal information.",
+            "Never share OTP, PIN, CVV or passwords."
+        ]
+
+    return {
+        "score": score,
+        "level": level,
+        "reasons": reasons,
+        "next_steps": next_steps
+    }
