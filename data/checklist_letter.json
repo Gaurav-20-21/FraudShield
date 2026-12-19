@@ -1,0 +1,87 @@
+{
+  "id": "checklist-letter",
+  "title": "Evidence Checklist and Bank Complaint Letter",
+  "country": "India",
+  "evidence_checklist": {
+    "title": "10-Point Interactive Evidence Checklist",
+    "description": "Collect and preserve the following information when reporting a suspected financial cyber fraud.",
+    "items": [
+      {
+        "id": 1,
+        "label": "Transaction ID / UTR",
+        "description": "Record the transaction reference number or UTR for every fraudulent transaction.",
+        "required": true
+      },
+      {
+        "id": 2,
+        "label": "Fraudulent Transaction Amount",
+        "description": "Record the exact amount lost in each suspicious transaction.",
+        "required": true
+      },
+      {
+        "id": 3,
+        "label": "Transaction Date and Time",
+        "description": "Record the date and approximate time of each fraudulent transaction.",
+        "required": true
+      },
+      {
+        "id": 4,
+        "label": "Bank Complaint Number",
+        "description": "Save the complaint or service request number provided by your bank.",
+        "required": true
+      },
+      {
+        "id": 5,
+        "label": "1930 Acknowledgement Number",
+        "description": "Record the acknowledgement number received after reporting the incident through the 1930 cybercrime helpline or National Cyber Crime Reporting Portal.",
+        "required": true
+      },
+      {
+        "id": 6,
+        "label": "Transaction Screenshots",
+        "description": "Preserve screenshots of transaction confirmations, bank notifications, and relevant account statements.",
+        "required": true
+      },
+      {
+        "id": 7,
+        "label": "Scammer Phone Number or URL",
+        "description": "Preserve suspicious phone numbers, website URLs, email addresses, UPI IDs, and messages associated with the incident.",
+        "required": true
+      },
+      {
+        "id": 8,
+        "label": "Bank Account Details",
+        "description": "Record the affected bank name and masked account number. Never share complete account credentials.",
+        "required": true
+      },
+      {
+        "id": 9,
+        "label": "Account Security Actions",
+        "description": "Record whether you contacted the bank, blocked affected cards or payment instruments, changed compromised passwords, and secured your accounts.",
+        "required": true
+      },
+      {
+        "id": 10,
+        "label": "Additional Supporting Evidence",
+        "description": "Preserve relevant emails, SMS messages, call logs, chat conversations, complaint acknowledgements, and follow-up communications.",
+        "required": true
+      }
+    ]
+  },
+  "bank_complaint_letter": {
+    "title": "Bank Complaint Letter Template",
+    "description": "A formal template for reporting unauthorized financial transactions to your bank.",
+    "subject": "Complaint Regarding Unauthorized Financial Transaction",
+    "template": "To,\nThe Branch Manager,\n{{bank_name}}\n\nSubject: Complaint Regarding Unauthorized Financial Transaction\n\nRespected Sir/Madam,\n\nI, {{customer_name}}, hold an account with your bank. My account number is {{masked_account}}.\n\nI am writing to report an unauthorized financial transaction that occurred on {{transaction_date}} involving an amount of INR {{amount}}.\n\nTransaction Reference Number (UTR): {{utr_id}}\n\nIncident Summary:\n{{incident_summary}}\n\nI request you to:\n1. Immediately investigate the reported transaction.\n2. Take necessary steps to secure my affected bank account.\n3. Initiate the applicable transaction dispute and recovery process.\n4. Provide a complaint reference number and written acknowledgement.\n5. Inform me about further actions required from my side.\n\nI have preserved the relevant transaction details and supporting evidence for your investigation.\n\nKindly treat this complaint as urgent and take appropriate action under applicable banking procedures.\n\nThank you.\n\nYours faithfully,\n{{customer_name}}",
+    "placeholders": [
+      "{{customer_name}}",
+      "{{bank_name}}",
+      "{{masked_account}}",
+      "{{transaction_date}}",
+      "{{amount}}",
+      "{{utr_id}}",
+      "{{incident_summary}}"
+    ],
+    "security_warning": "Never include or share OTPs, ATM PINs, UPI PINs, CVVs, passwords, or other authentication credentials in this complaint letter."
+  }
+}
