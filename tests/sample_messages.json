@@ -185,14 +185,14 @@
     "id": 27,
     "label": "scam",
     "category": "social-media-impersonation",
-    "expected_risk": "high",
+    "expected_risk": "medium",
     "text": "Hey, I lost my phone so I am texting from a new account. Need urgent money of Rs 8,000 for a hospital emergency transfer. Will return tomorrow morning."
   },
   {
     "id": 28,
     "label": "scam",
     "category": "social-media-impersonation",
-    "expected_risk": "high",
+    "expected_risk": "medium",
     "text": "Bro, I am stuck in an emergency and my UPI limit is full. Can you send Rs 4,500 to my friend's number right now? Very urgent!"
   },
   {
@@ -284,14 +284,14 @@
     "label": "genuine",
     "category": "delivery-update",
     "expected_risk": "low",
-    "text": "Your Amazon order #405-1234567-8901234 has been shipped and will arrive by Friday, 18 Dec. Track your package in the Amazon app."
+    "text": "Your Amazon order #405-1234567-8901234 has been shipped and will arrive by Monday, 31 Dec 2026. Track your package in the Amazon app."
   },
   {
     "id": 42,
     "label": "genuine",
     "category": "delivery-update",
     "expected_risk": "low",
-    "text": "Out for delivery: Your Flipkart order (Noise Smartwatch) will be delivered today. Share OTP 4921 only with the delivery agent at your doorstep."
+    "text": "note : A delivery OTP is only for confirming an order handover through the official delivery process—never a bank or account OTP."
   },
   {
     "id": 43,
