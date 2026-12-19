@@ -19,7 +19,7 @@ const redFlagWords = [
   "click here",
   "verify now",
   "bank account",
-  "upi"
+  "upi",
 ];
 
 const riskyUrlParts = [
@@ -31,7 +31,7 @@ const riskyUrlParts = [
   "-verify",
   "-update",
   "-kyc",
-  "@"
+  "@",
 ];
 
 function setBadgeState(label, levelClass) {
@@ -40,6 +40,46 @@ function setBadgeState(label, levelClass) {
     riskBadge.classList.add(levelClass);
   }
   riskBadge.textContent = label;
+}
+
+async function postJson(url, payload) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Request failed (${response.status})`);
+  }
+
+  return response.json();
+}
+
+function buildSection(titleText, bgColor, borderColor, items, fallbackText) {
+  const box = document.createElement("div");
+  box.style.cssText = `padding: 12px 14px; margin-bottom: 12px; background: ${bgColor}; border-left: 4px solid ${borderColor}; border-radius: 8px;`;
+
+  const heading = document.createElement("strong");
+  heading.style.cssText =
+    "display: block; margin-bottom: 6px; color: #f8fafc;";
+  heading.textContent = titleText;
+
+  const list = document.createElement("ul");
+  list.style.cssText =
+    "margin: 0 0 0 18px; padding: 0; color: #e2e8f0; line-height: 1.6;";
+
+  const entries =
+    Array.isArray(items) && items.length ? items : [fallbackText];
+
+  entries.forEach((entry) => {
+    const li = document.createElement("li");
+    li.textContent = String(entry);
+    list.appendChild(li);
+  });
+
+  box.append(heading, list);
+  return box;
 }
 
 async function analyzeInputs() {
@@ -57,23 +97,18 @@ async function analyzeInputs() {
 
   try {
     const requests = [];
-    if (rawMsg) {
-      requests.push(
-        fetch("/api/check-message", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: rawMsg }),
-        }).then((r) => r.json())
-      );
+
+    let messageToCheck = rawMsg;
+    if (rawUrl && rawMsg) {
+      messageToCheck = rawMsg.split(rawUrl).join("").trim();
     }
+
+    if (messageToCheck) {
+      requests.push(postJson("/api/check-message", { message: messageToCheck }));
+    }
+
     if (rawUrl) {
-      requests.push(
-        fetch("/api/check-url", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: rawUrl }),
-        }).then((r) => r.json())
-      );
+      requests.push(postJson("/api/check-url", { url: rawUrl }));
     }
 
     const results = await Promise.all(requests);
@@ -84,7 +119,11 @@ async function analyzeInputs() {
     );
 
     const uniqueList = (arr) => [
-      ...new Set(arr.map((s) => (typeof s === "string" ? s.trim() : s)).filter(Boolean)),
+      ...new Set(
+        arr
+          .map((s) => (typeof s === "string" ? s.trim() : s))
+          .filter(Boolean)
+      ),
     ];
 
     const reasons = uniqueList(results.flatMap((item) => item.reasons || []));
@@ -93,15 +132,23 @@ async function analyzeInputs() {
     );
 
     let levelText = "Low";
-    if (combinedScore >= 70) {
+    if (combinedScore >= 60) {
       levelText = "High";
-    } else if (combinedScore >= 40) {
+    } else if (combinedScore >= 30) {
       levelText = "Medium";
     }
 
     const data =
       results.length === 1
-        ? results[0]
+        ? {
+            ...results[0],
+            score: Number(results[0].score) || 0,
+            level: results[0].level || levelText,
+            reasons: uniqueList(results[0].reasons || []),
+            next_steps: uniqueList(
+              results[0].next_steps || results[0].nextSteps || []
+            ),
+          }
         : {
             ...results[0],
             score: combinedScore,
@@ -110,7 +157,7 @@ async function analyzeInputs() {
             next_steps,
           };
 
-    const level = (data.level || "Medium").toLowerCase();
+    const level = String(data.level || "Medium").toLowerCase();
     if (level.includes("high")) {
       setBadgeState(`High Risk (${data.score ?? "?"}/100)`, "badge-high");
     } else if (level.includes("low")) {
@@ -120,42 +167,61 @@ async function analyzeInputs() {
     }
 
     const score = Number(data.score ?? 0);
- const barColor = level.includes("high")
-   ? "#ef4444"
-   : level.includes("low")
-   ? "#22c55e"
-   : "#f59e0b";
+    const barColor = level.includes("high")
+      ? "#ef4444"
+      : level.includes("low")
+      ? "#22c55e"
+      : "#f59e0b";
 
- const reasonsHtml = (data.reasons && data.reasons.length)
-   ? data.reasons.map(r => `<li>${r}</li>`).join("")
-   : "<li>No specific red flags reported.</li>";
+    resultText.textContent = "";
 
- const stepsHtml = (data.next_steps && data.next_steps.length)
-   ? data.next_steps.map(s => `<li>${s}</li>`).join("")
-   : "<li>Stay cautious and verify before clicking.</li>";
+    const scoreCard = document.createElement("div");
+    scoreCard.style.cssText =
+      "margin: 14px 0 18px 0; padding: 12px; background: rgba(15, 23, 42, 0.6); border-radius: 10px;";
 
- resultText.innerHTML = `
-      <div style="margin: 14px 0 18px 0; padding: 12px; background: rgba(15, 23, 42, 0.6); border-radius: 10px; border: 1px solid #334155;">
-        <div style="display:flex; justify-content:space-between; font-size:14px; margin-bottom:8px;">
-          <span style="color:#cbd5e1;">Risk Score</span>
-          <strong style="color:${barColor}; font-size:15px;">${score}/100</strong>
-        </div>
-        <div style="width:100%; height:10px; background:#1e293b; border-radius:999px; overflow:hidden;">
-          <div style="width:${Math.min(Math.max(score, 0), 100)}%; height:100%; background:${barColor}; border-radius:999px; transition: width 0.5s ease;"></div>
-        </div>
+    const scoreHeader = document.createElement("div");
+    scoreHeader.style.cssText =
+      "display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px;";
 
-      </div>
+    const scoreLabel = document.createElement("span");
+    scoreLabel.style.color = "#cbd5e1";
+    scoreLabel.textContent = "Risk Score";
 
-      <div style="padding: 12px 14px; margin-bottom: 12px; background: rgba(239, 68, 68, 0.08); border-left: 4px solid ${barColor}; border-radius: 6px;">
-        <strong style="display:block; margin-bottom:6px; color:#f8fafc;">⚠️ Why it was flagged:</strong>
-        <ul style="margin:0 0 0 18px; padding:0; color:#e2e8f0; line-height:1.6;">${reasonsHtml}</ul>
-      </div>
+    const scoreValue = document.createElement("strong");
+    scoreValue.style.color = barColor;
+    scoreValue.style.fontSize = "15px";
+    scoreValue.textContent = `${score}/100`;
 
-      <div style="padding: 12px 14px; background: rgba(34, 197, 94, 0.08); border-left: 4px solid #22c55e; border-radius: 6px;">
-        <strong style="display:block; margin-bottom:6px; color:#f8fafc;">✅ What you should do next:</strong>
-        <ul style="margin:0 0 0 18px; padding:0; color:#e2e8f0; line-height:1.6;">${stepsHtml}</ul>
-      </div>
-    `;
+    scoreHeader.append(scoreLabel, scoreValue);
+
+    const barTrack = document.createElement("div");
+    barTrack.style.cssText =
+      "width: 100%; height: 10px; background: #1e293b; border-radius: 999px; overflow: hidden;";
+
+    const barFill = document.createElement("div");
+    const clampedScore = Math.min(Math.max(score, 0), 100);
+    barFill.style.cssText = `width: ${clampedScore}%; height: 100%; background: ${barColor}; border-radius: 999px;`;
+
+    barTrack.appendChild(barFill);
+    scoreCard.append(scoreHeader, barTrack);
+
+    const reasonsBox = buildSection(
+      "⚠️ Why it was flagged:",
+      "rgba(239, 68, 68, 0.08)",
+      "#ef4444",
+      data.reasons,
+      "No specific red flags reported."
+    );
+
+    const stepsBox = buildSection(
+      "✅ What you should do next:",
+      "rgba(34, 197, 94, 0.08)",
+      "#22c55e",
+      data.next_steps,
+      "Stay cautious and verify before clicking."
+    );
+
+    resultText.append(scoreCard, reasonsBox, stepsBox);
   } catch (err) {
     setBadgeState("Connection Error", "badge-high");
     resultText.textContent = "Could not reach backend. Make sure app.py is running.";
