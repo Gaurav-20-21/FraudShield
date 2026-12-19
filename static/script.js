@@ -56,21 +56,59 @@ async function analyzeInputs() {
   resultText.textContent = "Talking to FraudShield backend...";
 
   try {
-    let endpoint = "/api/check-message";
-    let payload = { message: rawMsg };
-
+    const requests = [];
+    if (rawMsg) {
+      requests.push(
+        fetch("/api/check-message", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: rawMsg }),
+        }).then((r) => r.json())
+      );
+    }
     if (rawUrl) {
-      endpoint = "/api/check-url";
-      payload = { url: rawUrl };
+      requests.push(
+        fetch("/api/check-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: rawUrl }),
+        }).then((r) => r.json())
+      );
     }
 
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
+    const results = await Promise.all(requests);
 
-    const data = await response.json();
+    const combinedScore = Math.min(
+      100,
+      results.reduce((sum, item) => sum + (Number(item.score) || 0), 0)
+    );
+
+    const uniqueList = (arr) => [
+      ...new Set(arr.map((s) => (typeof s === "string" ? s.trim() : s)).filter(Boolean)),
+    ];
+
+    const reasons = uniqueList(results.flatMap((item) => item.reasons || []));
+    const next_steps = uniqueList(
+      results.flatMap((item) => item.next_steps || item.nextSteps || [])
+    );
+
+    let levelText = "Low";
+    if (combinedScore >= 70) {
+      levelText = "High";
+    } else if (combinedScore >= 40) {
+      levelText = "Medium";
+    }
+
+    const data =
+      results.length === 1
+        ? results[0]
+        : {
+            ...results[0],
+            score: combinedScore,
+            level: levelText,
+            reasons,
+            next_steps,
+          };
 
     const level = (data.level || "Medium").toLowerCase();
     if (level.includes("high")) {
@@ -105,6 +143,7 @@ async function analyzeInputs() {
         <div style="width:100%; height:10px; background:#1e293b; border-radius:999px; overflow:hidden;">
           <div style="width:${Math.min(Math.max(score, 0), 100)}%; height:100%; background:${barColor}; border-radius:999px; transition: width 0.5s ease;"></div>
         </div>
+
       </div>
 
       <div style="padding: 12px 14px; margin-bottom: 12px; background: rgba(239, 68, 68, 0.08); border-left: 4px solid ${barColor}; border-radius: 6px;">
