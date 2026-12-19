@@ -42,6 +42,48 @@ function setBadgeState(label, levelClass) {
   riskBadge.textContent = label;
 }
 
+function normalizeUrlForMatch(rawUrl) {
+  const trimmed = rawUrl.trim();
+  const withScheme = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`;
+
+  try {
+    const parsed = new URL(withScheme);
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+    const path = parsed.pathname.replace(/\/+$/, "");
+    return `${host}${path}${parsed.search}`;
+  } catch {
+    return trimmed
+      .toLowerCase()
+      .replace(/^https?:\/\//i, "")
+      .replace(/^www\./, "")
+      .replace(/\/+$/, "");
+  }
+}
+
+function stripDuplicateUrl(rawMsg, rawUrl) {
+  if (!rawMsg || !rawUrl) {
+    return rawMsg;
+  }
+
+  // 1. Exact match removal
+  let cleaned = rawMsg.split(rawUrl).join(" ");
+
+  // 2. Minor-formatting match removal (protocol, www., trailing slash)
+  const normalizedTarget = normalizeUrlForMatch(rawUrl);
+  const urlLikeTokens = cleaned.match(/(?:https?:\/\/|www\.)?\S+/gi) || [];
+
+  for (const token of urlLikeTokens) {
+    const tokenClean = token.replace(/[),.;!?]+$/, "");
+    if (normalizeUrlForMatch(tokenClean) === normalizedTarget) {
+      cleaned = cleaned.split(token).join(" ");
+    }
+  }
+
+  return cleaned.replace(/\s+/g, " ").trim();
+}
+
 async function postJson(url, payload) {
   const response = await fetch(url, {
     method: "POST",
@@ -97,11 +139,7 @@ async function analyzeInputs() {
 
   try {
     const requests = [];
-
-    let messageToCheck = rawMsg;
-    if (rawUrl && rawMsg) {
-      messageToCheck = rawMsg.split(rawUrl).join("").trim();
-    }
+    const messageToCheck = stripDuplicateUrl(rawMsg, rawUrl);
 
     if (messageToCheck) {
       requests.push(postJson("/api/check-message", { message: messageToCheck }));
@@ -109,6 +147,12 @@ async function analyzeInputs() {
 
     if (rawUrl) {
       requests.push(postJson("/api/check-url", { url: rawUrl }));
+    }
+
+    if (requests.length === 0) {
+      setBadgeState("No Input Provided", "badge-medium");
+      resultText.textContent = "Please paste a link or suspicious message first.";
+      return;
     }
 
     const results = await Promise.all(requests);
