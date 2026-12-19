@@ -50,15 +50,19 @@ function normalizeUrlForMatch(rawUrl) {
 
   try {
     const parsed = new URL(withScheme);
+    const username = decodeURIComponent(parsed.username || "");
+    const password = decodeURIComponent(parsed.password || "");
+    const authPart = username || password ? `${username}:${password}@` : "";
+
     const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+    const portPart = parsed.port ? `:${parsed.port}` : "";
     const path = parsed.pathname.replace(/\/+$/, "");
-    return `${host}${path}${parsed.search}`;
+    const queryPart = parsed.search || "";
+    const hashPart = parsed.hash || "";
+
+    return `${authPart}${host}${portPart}${path}${queryPart}${hashPart}`;
   } catch {
-    return trimmed
-      .toLowerCase()
-      .replace(/^https?:\/\//i, "")
-      .replace(/^www\./, "")
-      .replace(/\/+$/, "");
+    return trimmed.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   }
 }
 
