@@ -16,7 +16,8 @@ SUSPICIOUS_TLDS = {
 }
 
 OFFICIAL_BRAND_DOMAINS = {
-    "google": ("google.com",),
+    "gemini": ("google.com",),
+    "google": ("google.com", "google.dev"),
     "amazon": ("amazon.com", "amazon.in"),
     "paypal": ("paypal.com",),
     "microsoft": ("microsoft.com",),

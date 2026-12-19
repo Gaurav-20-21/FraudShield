@@ -4,6 +4,8 @@ from services.url_checker import analyze_url
 
 # URLs expected to have no common suspicious indicators.
 safe_test_urls = [
+    "https://gemini.google.com",
+    "https://ai.google.dev",
     "https://google.com",
     "https://www.amazon.in",
     "https://www.sbi.co.in",
@@ -23,6 +25,8 @@ safe_test_urls = [
 
 # URLs expected to trigger brand impersonation detection.
 brand_test_urls = [
+    "https://geminiai.1234.in",
+    "https://gemini-login.fake-site.com",
     "https://secure-login-paypal.example.com",
     "https://amazon-account-verify.xyz",
     "https://sbi-update-login.top",
