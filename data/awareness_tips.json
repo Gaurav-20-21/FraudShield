@@ -19,7 +19,7 @@
   },
   "never_share": {
     "title": "5 Things You Should Never Share",
-    "warning": "No bank employee, police officer, government official, or customer care agent will ever ask for these details.",
+    "warning": "Legitimate verification never requires sharing confidential credentials such as bank OTPs, UPI PINs, ATM PINs, CVVs, or net-banking passwords. No bank employee, police officer, government official, or customer care agent will ever ask for these details.",
     "items": [
       {
         "name": "OTP (One-Time Password)",
