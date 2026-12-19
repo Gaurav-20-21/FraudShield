@@ -25,16 +25,16 @@
         "required": true
       },
       {
-        "id": 4,
-        "label": "Bank Complaint Number",
-        "description": "Save the complaint or service request number provided by your bank.",
-        "required": true
+          "id": 4,
+          "label": "Bank Complaint Number (Optional / Once Available)",
+          "description": "Save the complaint or service request number provided by your bank. You may not have this immediately—add it once you have contacted your bank.",
+          "required": false
       },
       {
-        "id": 5,
-        "label": "1930 Acknowledgement Number",
-        "description": "Record the acknowledgement number received after reporting the incident through the 1930 cybercrime helpline or National Cyber Crime Reporting Portal.",
-        "required": true
+          "id": 5,
+          "label": "1930 Acknowledgement Number (Optional / Once Available)",
+          "description": "Record the acknowledgement number received after reporting the incident through the 1930 cybercrime helpline or National Cyber Crime Reporting Portal, if already filed.",
+          "required": false
       },
       {
         "id": 6,
