@@ -1,5 +1,7 @@
+import json
 import tempfile
 import unittest
+import sqlite3
 from pathlib import Path
 from unittest.mock import patch
 
@@ -7,6 +9,148 @@ from services import database
 
 
 class TestDatabase(unittest.TestCase):
+
+    def test_seed_blocklists_rolls_back_on_database_error(self):
+        seed_file = Path(self.temp_dir.name) / "blocklist.json"
+
+        seed_file.write_text(
+            json.dumps({
+                "domains": [
+                    {"domain": "fraud-test.example"}
+                ],
+                "phrases": [
+                    {"phrase": "claim free reward"}
+                ]
+            }),
+            encoding="utf-8"
+        )
+
+        real_get_connection = database.get_connection
+
+        class FailingConnection:
+            def __init__(self, connection):
+                self.connection = connection
+
+            def execute(self, sql, parameters=()):
+                if "INSERT OR IGNORE INTO blocked_phrases" in sql:
+                    raise sqlite3.OperationalError(
+                        "Simulated database failure"
+                    )
+                return self.connection.execute(sql, parameters)
+
+            def __getattr__(self, name):
+                return getattr(self.connection, name)
+
+        with patch.object(
+            database,
+            "get_connection",
+            side_effect=lambda: FailingConnection(real_get_connection())
+        ):
+            with self.assertRaises(sqlite3.OperationalError):
+                database.seed_blocklists(seed_file)
+
+        self.assertIsNone(
+            database.find_blocked_domain("fraud-test.example")
+        )
+
+        self.assertEqual(
+            database.find_blocked_phrases("claim free reward"),
+            []
+        )
+
+    def test_seed_blocklists_adds_valid_entries(self):
+        seed_file = Path(self.temp_dir.name) / "blocklist.json"
+
+        seed_data = {
+            "domains": [
+                {
+                    "domain": "fraud-test.example",
+                    "reason": "Known phishing domain",
+                    "source": "Test source"
+                }
+            ],
+            "phrases": [
+                {
+                    "phrase": "claim free reward",
+                    "category": "Prize scam",
+                    "reason": "Test phrase"
+                }
+            ]
+        }
+
+        seed_file.write_text(
+            json.dumps(seed_data),
+            encoding="utf-8"
+        )
+
+        result = database.seed_blocklists(seed_file)
+
+        self.assertEqual(result["domains_added"], 1)
+        self.assertEqual(result["phrases_added"], 1)
+
+        self.assertIsNotNone(
+            database.find_blocked_domain("fraud-test.example")
+        )
+
+        self.assertEqual(
+            len(database.find_blocked_phrases("claim free reward")),
+            1
+        )
+
+    def test_seed_blocklists_is_idempotent(self):
+        seed_file = Path(self.temp_dir.name) / "blocklist.json"
+
+        seed_file.write_text(
+            json.dumps({
+                "domains": [
+                    {"domain": "fraud-test.example"}
+                ],
+                "phrases": [
+                    {"phrase": "claim free reward"}
+                ]
+            }),
+            encoding="utf-8"
+        )
+
+        first_result = database.seed_blocklists(seed_file)
+        second_result = database.seed_blocklists(seed_file)
+
+        self.assertEqual(first_result["domains_added"], 1)
+        self.assertEqual(first_result["phrases_added"], 1)
+        self.assertEqual(second_result["domains_added"], 0)
+        self.assertEqual(second_result["phrases_added"], 0)
+
+    def test_seed_blocklists_rejects_invalid_entry_without_partial_insert(self):
+        seed_file = Path(self.temp_dir.name) / "blocklist.json"
+
+        seed_file.write_text(
+            json.dumps({
+                "domains": [
+                    {"domain": "fraud-test.example"},
+                    {"domain": "invalid domain"}
+                ],
+                "phrases": []
+            }),
+            encoding="utf-8"
+        )
+
+        with self.assertRaises(ValueError):
+            database.seed_blocklists(seed_file)
+
+        self.assertIsNone(
+            database.find_blocked_domain("fraud-test.example")
+        )
+
+    def test_seed_blocklists_rejects_invalid_structure(self):
+        seed_file = Path(self.temp_dir.name) / "blocklist.json"
+
+        seed_file.write_text(
+            json.dumps({"domains": "not-a-list", "phrases": []}),
+            encoding="utf-8"
+        )
+
+        with self.assertRaises(ValueError):
+            database.seed_blocklists(seed_file)
 
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()

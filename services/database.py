@@ -1,9 +1,9 @@
 
 import ipaddress
+import json
 import re
 import sqlite3
 from pathlib import Path
-
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATABASE_PATH = BASE_DIR / "data" / "fraudshield.db"
@@ -222,3 +222,114 @@ def find_blocked_phrases(message):
 
     finally:
         connection.close()
+
+
+def seed_blocklists(seed_file=None):
+    """Load validated blocklist entries from JSON into SQLite atomically."""
+
+    if seed_file is None:
+        seed_file = BASE_DIR / "data" / "blocklist.json"
+
+    seed_file = Path(seed_file)
+
+    if not seed_file.is_file():
+        raise FileNotFoundError(
+            f"Blocklist seed file not found: {seed_file}"
+        )
+
+    with seed_file.open("r", encoding="utf-8-sig") as file:
+        data = json.load(file)
+
+    if not isinstance(data, dict):
+        raise ValueError("Blocklist file must contain a JSON object.")
+
+    domains = data.get("domains")
+    phrases = data.get("phrases")
+
+    if not isinstance(domains, list) or not isinstance(phrases, list):
+        raise ValueError("'domains' and 'phrases' must both be lists.")
+
+    # Validate every entry before opening the transaction.
+    for entry in domains:
+        if not isinstance(entry, dict):
+            raise ValueError("Each domain entry must be an object.")
+
+        normalize_domain(entry.get("domain"))
+
+        if not isinstance(entry.get("reason", ""), str):
+            raise ValueError("Domain reason must be a string.")
+
+        if not isinstance(entry.get("source", ""), str):
+            raise ValueError("Domain source must be a string.")
+
+    for entry in phrases:
+        if not isinstance(entry, dict):
+            raise ValueError("Each phrase entry must be an object.")
+
+        phrase = entry.get("phrase")
+
+        if not isinstance(phrase, str) or not phrase.strip():
+            raise ValueError("Phrase must be a non-empty string.")
+
+        if len(phrase.strip()) > 200:
+            raise ValueError("Phrase cannot exceed 200 characters.")
+
+        if not isinstance(entry.get("category", ""), str):
+            raise ValueError("Phrase category must be a string.")
+
+        if not isinstance(entry.get("reason", ""), str):
+            raise ValueError("Phrase reason must be a string.")
+
+    added_domains = 0
+    added_phrases = 0
+
+    connection = get_connection()
+
+    try:
+        connection.execute("BEGIN")
+
+        for entry in domains:
+            cursor = connection.execute(
+                """
+                INSERT OR IGNORE INTO blocked_domains
+                (domain, reason, source)
+                VALUES (?, ?, ?)
+                """,
+                (
+                    normalize_domain(entry["domain"]),
+                    entry.get("reason", ""),
+                    entry.get("source", "")
+                )
+            )
+
+            added_domains += cursor.rowcount
+
+        for entry in phrases:
+            cursor = connection.execute(
+                """
+                INSERT OR IGNORE INTO blocked_phrases
+                (phrase, category, reason)
+                VALUES (?, ?, ?)
+                """,
+                (
+                    entry["phrase"].strip().lower(),
+                    entry.get("category", ""),
+                    entry.get("reason", "")
+                )
+            )
+
+            added_phrases += cursor.rowcount
+
+        connection.commit()
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
+
+    return {
+        "domains_added": added_domains,
+        "phrases_added": added_phrases
+    }
