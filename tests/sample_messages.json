@@ -184,18 +184,20 @@
     {
         "id": 27,
         "label": "scam",
-        "category": "social-media-impersonation",
+        "category": "suspicious-money-request",
         "expected_risk": "medium",
         "text": "Hey, I lost my phone so I am texting from a new account. Need urgent money of Rs 8,000 for a hospital emergency transfer. Will return tomorrow morning.",
-        "note": "Suspicious pattern requiring independent verification via a known phone number, not a confirmed scam on its own."
+        "note": "Unverified suspicious money request requiring independent verification via a known phone number, not a confirmed scam or proven impersonation on its own.",
+        "label_limitation": "Grouped under 'scam' because this benchmark uses binary labels (scam vs genuine); represents an unverified suspicious pattern rather than confirmed fraud."
     },
     {
         "id": 28,
         "label": "scam",
-        "category": "social-media-impersonation",
+        "category": "suspicious-money-request",
         "expected_risk": "medium",
         "text": "Bro, I am stuck in an emergency and my UPI limit is full. Can you send Rs 4,500 to my friend's number right now? Very urgent!",
-        "note": "Suspicious pattern requiring independent verification via a known phone number, not a confirmed scam on its own."
+        "note": "Unverified suspicious money request requiring independent verification via a known phone number, not a confirmed scam or proven impersonation on its own.",
+        "label_limitation": "Grouped under 'scam' because this benchmark uses binary labels (scam vs genuine); represents an unverified suspicious pattern rather than confirmed fraud."
     },
     {
         "id": 29,
