@@ -186,14 +186,16 @@
         "label": "scam",
         "category": "social-media-impersonation",
         "expected_risk": "medium",
-        "text": "note: Suspicious pattern requiring independent verification via a known phone number, not a confirmed scam on its own."
+        "text": "Hey, I lost my phone so I am texting from a new account. Need urgent money of Rs 8,000 for a hospital emergency transfer. Will return tomorrow morning.",
+        "note": "Suspicious pattern requiring independent verification via a known phone number, not a confirmed scam on its own."
     },
     {
         "id": 28,
         "label": "scam",
         "category": "social-media-impersonation",
         "expected_risk": "medium",
-        "text": "note: Suspicious pattern requiring independent verification via a known phone number, not a confirmed scam on its own."
+        "text": "Bro, I am stuck in an emergency and my UPI limit is full. Can you send Rs 4,500 to my friend's number right now? Very urgent!",
+        "note": "Suspicious pattern requiring independent verification via a known phone number, not a confirmed scam on its own."
     },
     {
         "id": 29,
@@ -294,7 +296,7 @@
         "label": "genuine",
         "category": "delivery-update",
         "expected_risk": "low",
-        "text": "Your Amazon order #000-0000000-0000000 has been shipped and will arrive by Monday, 31 Dec 2026. Track your package in the Amazon app.",
+        "text": "Your Amazon order #000-0000000-0000000 has been shipped and will arrive by Thursday, 31 Dec 2026. Track your package in the Amazon app.",
         "verification_note": "Synthetic genuine-pattern sample for rule-based testing only."
     },
     {
