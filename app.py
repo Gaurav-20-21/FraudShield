@@ -2,8 +2,11 @@ from flask import Flask, render_template, jsonify, request
 from flask_cors import CORS
 from services.url_checker import analyze_url
 from services.message_checker import analyze_message
+from services.database import initialize_database
 
 app = Flask(__name__)
+# Create required SQLite tables when the application starts.
+initialize_database()
 CORS(app)  # so frontend can call your APIs
 
 def get_json_data():

@@ -1,6 +1,6 @@
-
 import re
 from services.url_checker import analyze_url
+from services.database import find_blocked_phrases
 
 
 # Each category has a score based on the severity of the behaviour.
@@ -22,6 +22,7 @@ RISK_POINTS = {
     "Utility disconnection scam": 60,
     "Suspicious shopping offer": 60,
     "High-risk task recruitment": 60,
+    "Known scam phrase match": 20,
 }
 
 
@@ -44,6 +45,9 @@ def analyze_message(message):
 
     if len(message) > 10000:
         raise ValueError("Message is too long.")
+
+    # Check the internal SQLite phrase blocklist.
+    blocked_phrase_matches = find_blocked_phrases(message)
 
     score = 0
     reasons = []
@@ -148,7 +152,7 @@ def analyze_message(message):
     ]
 
     # Check UPI patterns sentence by sentence.
-# A safety warning must not hide a separate scam instruction.
+    # A safety warning must not hide a separate scam instruction.
     sentences = re.split(r"[.!?\n]+", message)
 
     upi_risk_found = False
@@ -162,13 +166,13 @@ def analyze_message(message):
             re.IGNORECASE
         )
 
-
         if not upi_safety_warning and matches(upi_patterns, sentence):
             upi_risk_found = True
             break
 
     if upi_risk_found:
-         add_risk("UPI payment manipulation")
+        add_risk("UPI payment manipulation")
+
     # 4. Remote access requests combined with financial activity.
     remote_apps = (
         r"\b(?:anydesk|teamviewer|quick.?support|"
@@ -323,7 +327,7 @@ def analyze_message(message):
     if matches(social_patterns, message):
         add_risk("Suspicious social engineering")
 
-        # 12. Courier impersonation and parcel scams.
+    # 12. Courier impersonation and parcel scams.
     courier_patterns = [
         r"\b(?:courier|parcel|delivery)\b.{0,60}"
         r"\b(?:hold|held|wrong\s+address|reattempt|"
@@ -363,7 +367,7 @@ def analyze_message(message):
     if matches(authority_patterns, message):
         add_risk("Fake authority payment demand")
 
-    #    # 14. Extortion involving personal information.
+    # 14. Extortion involving personal information.
     extortion_patterns = [
         r"\b(?:send|share|publish|expose|leak)\b.{0,60}"
         r"\b(?:photos|pictures|contacts|phonebook)\b",
@@ -375,7 +379,7 @@ def analyze_message(message):
     if matches(extortion_patterns, message):
         add_risk("Personal information extortion")
 
-        # 15. Electricity and utility disconnection scams.
+    # 15. Electricity and utility disconnection scams.
     utility_patterns = [
         r"\b(?:electricity|power)\b.{0,100}"
         r"\b(?:disconnected|disconnection|cut\s+off)\b",
@@ -434,7 +438,7 @@ def analyze_message(message):
     task_abuse_pattern = (
         r"\b(?:like|liking|rate|rating|review|reviewing)\b.{0,100}"
         r"\b(?:youtube|videos|hotels|products)\b"
-        )
+    )
 
     has_messaging_platform = re.search(
         r"\b(?:telegram|whatsapp)\b", message, re.IGNORECASE
@@ -456,11 +460,15 @@ def analyze_message(message):
     if matches(task_recruitment_patterns, message):
         add_risk("High-risk task recruitment")
 
-    # 12. Calculate message risk.
+    # Add one risk category if any known scam phrases are found.
+    if blocked_phrase_matches:
+        add_risk("Known scam phrase match")
+
+    # 18. Calculate message risk.
     for reason in reasons:
         score += RISK_POINTS[reason]
 
-    # 13. Add the highest URL risk score.
+    # 19. Add the highest URL risk score.
     # Do not add scores from every URL; this avoids excessive stacking.
     if url_results:
         highest_url_result = max(
@@ -474,9 +482,18 @@ def analyze_message(message):
             if reason not in reasons:
                 reasons.append(reason)
 
+    # Explain which blocklisted phrases were detected.
+    for match in blocked_phrase_matches[:3]:
+        phrase_reason = (
+            f"Known scam phrase detected: '{match['phrase']}'."
+        )
+
+        if phrase_reason not in reasons:
+            reasons.append(phrase_reason)
+
     score = min(score, 100)
 
-    # 14. Classify risk.
+    # 20. Classify risk.
     if score >= 60:
         level = "High"
     elif score >= 30:
@@ -484,7 +501,7 @@ def analyze_message(message):
     else:
         level = "Low"
 
-    # 15. Provide response guidance.
+    # 21. Provide response guidance.
     if reasons:
         next_steps = [
             "Do not share OTP, PIN, CVV or passwords.",

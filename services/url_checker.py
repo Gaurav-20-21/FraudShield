@@ -2,6 +2,7 @@
 import re
 import ipaddress
 from urllib.parse import urlsplit
+from services.database import find_blocked_domain
 
 
 SHORTENERS = {
@@ -255,6 +256,15 @@ def analyze_url(url):
             "URL contains embedded login credentials."
         )
 
+    # Rule 10: Known malicious domain blocklist.
+    if not is_ip_address:
+        blocked_domain = find_blocked_domain(hostname)
+
+        if blocked_domain:
+            add_risk(
+                60,
+                "Domain or subdomain appears on FraudShield's known malicious domain blocklist."
+            )
     # Limit score to 100.
     score = min(score, 100)
 
