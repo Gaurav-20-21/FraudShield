@@ -306,8 +306,8 @@
         "label": "genuine",
         "category": "delivery-update",
         "expected_risk": "low",
-        "text": "Out for delivery: Your Flipkart order (Noise Smartwatch) will be delivered today. Share OTP 0000 only with the delivery agent at your doorstep.",
-        "note": "A delivery OTP is only for confirming an order handover through the official delivery process—never a bank or account OTP.",
+        "text": "Out for delivery: Your Flipkart order (Noise Smartwatch) will be delivered today. Use the delivery OTP in the official Flipkart app to confirm handover after receiving your parcel. Never share bank or account OTPs with anyone.",
+        "note": "A delivery OTP is used to confirm parcel handover. It is different from a bank or account authentication OTP.",
         "verification_note": "Synthetic genuine-pattern sample for rule-based testing only."
     },
     {
