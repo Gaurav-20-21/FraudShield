@@ -2,27 +2,37 @@
 
 **Detect the Threat. Stop the Fraud. Take Action.**
 
-FraudShield is a cybercrime detection and emergency-response web application built for India. It analyzes suspicious messages and URLs using an explainable rule-based engine, provides step-by-step **Golden Hour** guidance for victims, and organizes evidence for official reporting through **1930** and [cybercrime.gov.in](https://cybercrime.gov.in/).
+FraudShield is a cybercrime detection and emergency-response web application built for India. It analyzes suspicious messages and URLs using an explainable rule-based engine, provides step-by-step **Golden Hour** guidance for victims, and organizes evidence for official reporting through **1930** and cybercrime.gov.in https://cybercrime.gov.in/.
 
 ## Setup & Running Locally
 
 ### Windows (PowerShell)
 
 ```powershell
-git clone [https://github.com/Gaurav-20-21/FraudShield.git](https://github.com/Gaurav-20-21/FraudShield.git)
+git clone https://github.com/Gaurav-20-21/FraudShield.git https://github.com/Gaurav-20-21/FraudShield.git
 cd FraudShield
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python app.py
+```
 
 ### Linux / macOS
+
+```bash
 git clone https://github.com/Gaurav-20-21/FraudShield.git https://github.com/Gaurav-20-21/FraudShield.git
 cd FraudShield
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 python3 app.py
+```
+
+## Running the Benchmark
+
+```bash
+python -m tests.benchmark_messages
+```
 
 ## Benchmark Dataset & Results
 
