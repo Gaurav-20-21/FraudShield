@@ -5,6 +5,8 @@ const clearBtn = document.getElementById("clear-btn");
 const riskBadge = document.getElementById("risk-badge");
 const resultText = document.getElementById("result-text");
 
+const VALID_LEVELS = ["low", "medium", "high"];
+
 function setBadgeState(label, levelClass) {
   riskBadge.className = "badge";
   if (levelClass) {
@@ -20,14 +22,34 @@ function scrollToResult() {
   }
 }
 
+function getLevelFromScore(score) {
+  if (score >= 60) return "High";
+  if (score >= 30) return "Medium";
+  return "Low";
+}
+
+function uniqueList(arr) {
+  return [
+    ...new Set(
+      arr.map((s) => (typeof s === "string" ? s.trim() : s)).filter(Boolean)
+    ),
+  ];
+}
+
 function normalizeUrlForMatch(rawUrl) {
   const trimmed = rawUrl.trim();
   if (!trimmed) {
     return "";
   }
 
+  // If the user typed a bare domain like www.example.com without a scheme,
+  // prepend https:// so it matches consistently, while still preserving
+  // explicit http:// vs https:// differences when a scheme is provided.
+  const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed);
+  const candidate = hasScheme ? trimmed : `https://${trimmed}`;
+
   try {
-    const parsed = new URL(trimmed);
+    const parsed = new URL(candidate);
     const protocol = parsed.protocol.toLowerCase();
     const username = decodeURIComponent(parsed.username || "");
     const password = decodeURIComponent(parsed.password || "");
@@ -63,8 +85,7 @@ function stripDuplicateUrl(rawMsg, rawUrl) {
   const urlTokens = extractUrlTokens(cleaned);
 
   for (const token of urlTokens) {
-    const candidate = /^https?:\/\//i.test(token) ? token : `https://${token}`;
-    if (normalizeUrlForMatch(candidate) === normalizedTarget) {
+    if (normalizeUrlForMatch(token) === normalizedTarget) {
       cleaned = cleaned.split(token).join(" ");
     }
   }
@@ -72,7 +93,54 @@ function stripDuplicateUrl(rawMsg, rawUrl) {
   return cleaned.replace(/\s+/g, " ").trim();
 }
 
-async function postJson(url, payload) {
+function validateApiResponse(data, sourceLabel) {
+  if (!data || typeof data !== "object") {
+    const err = new Error(`Malformed response from ${sourceLabel} check.`);
+    err.kind = "invalid_payload";
+    throw err;
+  }
+
+  const score = data.score;
+  if (
+    typeof score !== "number" ||
+    !Number.isFinite(score) ||
+    score < 0 ||
+    score > 100
+  ) {
+    const err = new Error(
+      `Invalid score received from ${sourceLabel} check (expected 0–100).`
+    );
+    err.kind = "invalid_payload";
+    throw err;
+  }
+
+  const levelRaw = typeof data.level === "string" ? data.level.trim() : "";
+  if (!VALID_LEVELS.includes(levelRaw.toLowerCase())) {
+    const err = new Error(
+      `Invalid risk level received from ${sourceLabel} check.`
+    );
+    err.kind = "invalid_payload";
+    throw err;
+  }
+
+  const nextSteps = data.next_steps ?? data.nextSteps;
+  if (!Array.isArray(data.reasons) || !Array.isArray(nextSteps)) {
+    const err = new Error(
+      `Malformed reasons or next steps received from ${sourceLabel} check.`
+    );
+    err.kind = "invalid_payload";
+    throw err;
+  }
+
+  return {
+    score,
+    level: getLevelFromScore(score),
+    reasons: uniqueList(data.reasons),
+    next_steps: uniqueList(nextSteps),
+  };
+}
+
+async function postJson(url, payload, sourceLabel) {
   let response;
   try {
     response = await fetch(url, {
@@ -94,7 +162,7 @@ async function postJson(url, payload) {
   } catch {
     const parseErr = new Error(
       response.ok
-        ? "Received an invalid response from the server."
+        ? `Received invalid JSON from the ${sourceLabel} check.`
         : `Server returned an invalid response (HTTP ${response.status}).`
     );
     parseErr.kind = "invalid_json";
@@ -112,7 +180,7 @@ async function postJson(url, payload) {
     throw httpErr;
   }
 
-  return data;
+  return validateApiResponse(data, sourceLabel);
 }
 
 function buildSection(titleText, bgColor, borderColor, items, fallbackText) {
@@ -141,6 +209,28 @@ function buildSection(titleText, bgColor, borderColor, items, fallbackText) {
   return box;
 }
 
+function buildErrorBanner(messages) {
+  const box = document.createElement("div");
+  box.style.cssText =
+    "padding: 10px 14px; margin-bottom: 12px; background: rgba(245, 158, 11, 0.12); border-left: 4px solid #f59e0b; border-radius: 8px; color: #fde68a; font-size: 14px;";
+
+  const heading = document.createElement("strong");
+  heading.style.cssText = "display: block; margin-bottom: 4px;";
+  heading.textContent = "⚠️ Partial check warning:";
+
+  const list = document.createElement("ul");
+  list.style.cssText = "margin: 0 0 0 18px; padding: 0; line-height: 1.5;";
+
+  messages.forEach((msg) => {
+    const li = document.createElement("li");
+    li.textContent = msg;
+    list.appendChild(li);
+  });
+
+  box.append(heading, list);
+  return box;
+}
+
 async function analyzeInputs() {
   const rawUrl = urlInput.value.trim();
   const rawMsg = msgInput.value.trim();
@@ -156,87 +246,114 @@ async function analyzeInputs() {
   resultText.textContent = "Talking to FraudShield backend...";
 
   try {
-    const requests = [];
+    const tasks = [];
     const messageToCheck = stripDuplicateUrl(rawMsg, rawUrl);
 
     if (messageToCheck) {
-      requests.push(postJson("/api/check-message", { message: messageToCheck }));
+      tasks.push({
+        label: "Message",
+        promise: postJson(
+          "/api/check-message",
+          { message: messageToCheck },
+          "message"
+        ),
+      });
     }
 
     if (rawUrl) {
-      requests.push(postJson("/api/check-url", { url: rawUrl }));
+      tasks.push({
+        label: "URL",
+        promise: postJson("/api/check-url", { url: rawUrl }, "URL"),
+      });
     }
 
-    if (requests.length === 0) {
+    if (tasks.length === 0) {
       setBadgeState("No Input Provided", "badge-medium");
-      resultText.textContent = "Please paste a link or suspicious message first.";
+      resultText.textContent =
+        "Please paste a link or suspicious message first.";
       scrollToResult();
       return;
     }
 
-    const results = await Promise.all(requests);
+    const settled = await Promise.allSettled(tasks.map((t) => t.promise));
 
-    const combinedScore = Math.min(
-      100,
-      results.reduce((sum, item) => sum + (Number(item.score) || 0), 0)
-    );
+    const successes = [];
+    const failures = [];
 
-    const uniqueList = (arr) => [
-      ...new Set(
-        arr
-          .map((s) => (typeof s === "string" ? s.trim() : s))
-          .filter(Boolean)
-      ),
-    ];
+    settled.forEach((outcome, idx) => {
+      if (outcome.status === "fulfilled") {
+        successes.push(outcome.value);
+      } else {
+        failures.push({
+          label: tasks[idx].label,
+          error: outcome.reason,
+        });
+      }
+    });
 
-    const reasons = uniqueList(results.flatMap((item) => item.reasons || []));
-    const next_steps = uniqueList(
-      results.flatMap((item) => item.next_steps || item.nextSteps || [])
-    );
-
-    let levelText = "Low";
-    if (combinedScore >= 60) {
-      levelText = "High";
-    } else if (combinedScore >= 30) {
-      levelText = "Medium";
+    // If ALL calls failed, show the error directly
+    if (successes.length === 0) {
+      const firstErr = failures[0]?.error;
+      if (firstErr?.kind === "network") {
+        setBadgeState("Connection Error", "badge-high");
+        resultText.textContent =
+          "Could not reach backend. Make sure app.py is running.";
+      } else if (
+        firstErr?.kind === "invalid_json" ||
+        firstErr?.kind === "invalid_payload"
+      ) {
+        setBadgeState("Invalid Response", "badge-medium");
+        resultText.textContent =
+          firstErr.message || "Received an invalid response from the server.";
+      } else if (firstErr?.kind === "http") {
+        setBadgeState(
+          firstErr.status === 400 ? "Invalid Input" : "Request Error",
+          firstErr.status === 400 ? "badge-medium" : "badge-high"
+        );
+        resultText.textContent =
+          firstErr.message ||
+          `Request failed (HTTP ${firstErr.status ?? "error"}).`;
+      } else {
+        setBadgeState("Error", "badge-high");
+        resultText.textContent =
+          firstErr?.message ||
+          "Something went wrong while analyzing your input.";
+      }
+      scrollToResult();
+      return;
     }
 
-    const data =
-      results.length === 1
-        ? {
-            ...results[0],
-            score: Number(results[0].score) || 0,
-            level: results[0].level || levelText,
-            reasons: uniqueList(results[0].reasons || []),
-            next_steps: uniqueList(
-              results[0].next_steps || results[0].nextSteps || []
-            ),
-          }
-        : {
-            ...results[0],
-            score: combinedScore,
-            level: levelText,
-            reasons,
-            next_steps,
-          };
+    // Use the highest individual score (do NOT blindly add scores)
+    const combinedScore = Math.max(...successes.map((item) => item.score));
+    const levelText = getLevelFromScore(combinedScore);
+    const reasons = uniqueList(successes.flatMap((item) => item.reasons));
+    const next_steps = uniqueList(successes.flatMap((item) => item.next_steps));
 
-    const level = String(data.level || "Medium").toLowerCase();
-    if (level.includes("high")) {
-      setBadgeState(`High Risk (${data.score ?? "?"}/100)`, "badge-high");
-    } else if (level.includes("low")) {
-      setBadgeState(`Low Risk (${data.score ?? "?"}/100)`, "badge-low");
+    const level = levelText.toLowerCase();
+    const partialTag = failures.length > 0 ? " • Partial" : "";
+    if (level === "high") {
+      setBadgeState(`High Risk (${combinedScore}/100)${partialTag}`, "badge-high");
+    } else if (level === "low") {
+      setBadgeState(`Low Risk (${combinedScore}/100)${partialTag}`, "badge-low");
     } else {
-      setBadgeState(`Medium Risk (${data.score ?? "?"}/100)`, "badge-medium");
+      setBadgeState(
+        `Medium Risk (${combinedScore}/100)${partialTag}`,
+        "badge-medium"
+      );
     }
 
-    const score = Number(data.score ?? 0);
-    const barColor = level.includes("high")
-      ? "#ef4444"
-      : level.includes("low")
-      ? "#22c55e"
-      : "#f59e0b";
+    const barColor =
+      level === "high" ? "#ef4444" : level === "low" ? "#22c55e" : "#f59e0b";
 
     resultText.textContent = "";
+
+    // Show warning banner if one endpoint succeeded and the other failed
+    if (failures.length > 0) {
+      const warningMessages = failures.map(
+        (f) => `${f.label} check failed: ${f.error?.message || "Unknown error"}`
+      );
+      resultText.appendChild(buildErrorBanner(warningMessages));
+    }
 
     const scoreCard = document.createElement("div");
     scoreCard.style.cssText =
@@ -253,7 +370,7 @@ async function analyzeInputs() {
     const scoreValue = document.createElement("strong");
     scoreValue.style.color = barColor;
     scoreValue.style.fontSize = "15px";
-    scoreValue.textContent = `${score}/100`;
+    scoreValue.textContent = `${combinedScore}/100`;
 
     scoreHeader.append(scoreLabel, scoreValue);
 
@@ -262,50 +379,46 @@ async function analyzeInputs() {
       "width: 100%; height: 10px; background: #1e293b; border-radius: 999px; overflow: hidden;";
 
     const barFill = document.createElement("div");
-    const clampedScore = Math.min(Math.max(score, 0), 100);
-    barFill.style.cssText = `width: ${clampedScore}%; height: 100%; background: ${barColor}; border-radius: 999px;`;
+    barFill.style.cssText = `width: ${combinedScore}%; height: 100%; background: ${barColor}; border-radius: 999px;`;
 
     barTrack.appendChild(barFill);
     scoreCard.append(scoreHeader, barTrack);
+
+    const reasonsFallback =
+      level === "low"
+        ? "No common suspicious patterns detected."
+        : "No specific red flags reported.";
 
     const reasonsBox = buildSection(
       "⚠️ Why it was flagged:",
       "rgba(239, 68, 68, 0.08)",
       "#ef4444",
-      data.reasons,
-      "No specific red flags reported."
+      reasons,
+      reasonsFallback
     );
 
     const stepsBox = buildSection(
       "✅ What you should do next:",
       "rgba(34, 197, 94, 0.08)",
       "#22c55e",
-      data.next_steps,
+      next_steps,
       "Stay cautious and verify before clicking."
     );
 
     resultText.append(scoreCard, reasonsBox, stepsBox);
-  } catch (err) {
-    if (err?.kind === "network") {
-      setBadgeState("Connection Error", "badge-high");
-      resultText.textContent =
-        "Could not reach backend. Make sure app.py is running.";
-    } else if (err?.kind === "invalid_json") {
-      setBadgeState("Invalid Response", "badge-medium");
-      resultText.textContent =
-        err.message || "Received an invalid response from the server.";
-    } else if (err?.kind === "http") {
-      setBadgeState(
-        err.status === 400 ? "Invalid Input" : "Request Error",
-        err.status === 400 ? "badge-medium" : "badge-high"
-      );
-      resultText.textContent =
-        err.message || `Request failed (HTTP ${err.status ?? "error"}).`;
-    } else {
-      setBadgeState("Error", "badge-high");
-      resultText.textContent =
-        err?.message || "Something went wrong while analyzing your input.";
+
+    if (level === "low") {
+      const disclaimer = document.createElement("p");
+      disclaimer.style.cssText =
+        "margin: 10px 2px 0; font-size: 13px; color: #94a3b8; line-height: 1.5;";
+      disclaimer.textContent =
+        "Disclaimer: Automated checks can miss scams. A Low Risk score does not guarantee that a link or message is safe—always verify independently.";
+      resultText.appendChild(disclaimer);
     }
+  } catch (err) {
+    setBadgeState("Error", "badge-high");
+    resultText.textContent =
+      err?.message || "Something went wrong while analyzing your input.";
   }
 
   scrollToResult();
