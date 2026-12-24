@@ -36,15 +36,40 @@ function uniqueList(arr) {
   ];
 }
 
+function normalizeStringEntries(entries, fieldLabel, sourceLabel) {
+  if (!Array.isArray(entries)) {
+    const err = new Error(
+      `Malformed ${fieldLabel} received from ${sourceLabel} check.`
+    );
+    err.kind = "invalid_payload";
+    throw err;
+  }
+
+  const cleaned = [];
+  for (const entry of entries) {
+    if (typeof entry !== "string") {
+      const err = new Error(
+        `Invalid ${fieldLabel} entry received from ${sourceLabel} check.`
+      );
+      err.kind = "invalid_payload";
+      throw err;
+    }
+
+    const trimmed = entry.trim();
+    if (trimmed) {
+      cleaned.push(trimmed);
+    }
+  }
+
+  return [...new Set(cleaned)];
+}
+
 function normalizeUrlForMatch(rawUrl) {
   const trimmed = rawUrl.trim();
   if (!trimmed) {
     return "";
   }
 
-  // If the user typed a bare domain like www.example.com without a scheme,
-  // prepend https:// so it matches consistently, while still preserving
-  // explicit http:// vs https:// differences when a scheme is provided.
   const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed);
   const candidate = hasScheme ? trimmed : `https://${trimmed}`;
 
@@ -123,20 +148,19 @@ function validateApiResponse(data, sourceLabel) {
     throw err;
   }
 
-  const nextSteps = data.next_steps ?? data.nextSteps;
-  if (!Array.isArray(data.reasons) || !Array.isArray(nextSteps)) {
-    const err = new Error(
-      `Malformed reasons or next steps received from ${sourceLabel} check.`
-    );
-    err.kind = "invalid_payload";
-    throw err;
-  }
+  const rawNextSteps = data.next_steps ?? data.nextSteps;
+  const reasons = normalizeStringEntries(data.reasons, "reasons", sourceLabel);
+  const next_steps = normalizeStringEntries(
+    rawNextSteps,
+    "next steps",
+    sourceLabel
+  );
 
   return {
     score,
     level: getLevelFromScore(score),
-    reasons: uniqueList(data.reasons),
-    next_steps: uniqueList(nextSteps),
+    reasons,
+    next_steps,
   };
 }
 
@@ -291,7 +315,6 @@ async function analyzeInputs() {
       }
     });
 
-    // If ALL calls failed, show the error directly
     if (successes.length === 0) {
       const firstErr = failures[0]?.error;
       if (firstErr?.kind === "network") {
@@ -323,7 +346,6 @@ async function analyzeInputs() {
       return;
     }
 
-    // Use the highest individual score (do NOT blindly add scores)
     const combinedScore = Math.max(...successes.map((item) => item.score));
     const levelText = getLevelFromScore(combinedScore);
     const reasons = uniqueList(successes.flatMap((item) => item.reasons));
@@ -347,7 +369,6 @@ async function analyzeInputs() {
 
     resultText.textContent = "";
 
-    // Show warning banner if one endpoint succeeded and the other failed
     if (failures.length > 0) {
       const warningMessages = failures.map(
         (f) => `${f.label} check failed: ${f.error?.message || "Unknown error"}`
