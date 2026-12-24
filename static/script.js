@@ -5,35 +5,6 @@ const clearBtn = document.getElementById("clear-btn");
 const riskBadge = document.getElementById("risk-badge");
 const resultText = document.getElementById("result-text");
 
-const redFlagWords = [
-  "kyc",
-  "urgent",
-  "suspended",
-  "blocked",
-  "otp",
-  "pin",
-  "lottery",
-  "prize",
-  "part-time",
-  "work from home",
-  "click here",
-  "verify now",
-  "bank account",
-  "upi",
-];
-
-const riskyUrlParts = [
-  "http://",
-  "bit.ly",
-  "tinyurl",
-  "t.me",
-  "free-",
-  "-verify",
-  "-update",
-  "-kyc",
-  "@",
-];
-
 function setBadgeState(label, levelClass) {
   riskBadge.className = "badge";
   if (levelClass) {
@@ -42,28 +13,43 @@ function setBadgeState(label, levelClass) {
   riskBadge.textContent = label;
 }
 
+function scrollToResult() {
+  const resultEl = document.getElementById("result");
+  if (resultEl) {
+    resultEl.scrollIntoView({ behavior: "smooth" });
+  }
+}
+
 function normalizeUrlForMatch(rawUrl) {
   const trimmed = rawUrl.trim();
-  const withScheme = /^https?:\/\//i.test(trimmed)
-    ? trimmed
-    : `https://${trimmed}`;
+  if (!trimmed) {
+    return "";
+  }
 
   try {
-    const parsed = new URL(withScheme);
+    const parsed = new URL(trimmed);
+    const protocol = parsed.protocol.toLowerCase();
     const username = decodeURIComponent(parsed.username || "");
     const password = decodeURIComponent(parsed.password || "");
     const authPart = username || password ? `${username}:${password}@` : "";
 
-    const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+    const host = parsed.hostname.toLowerCase();
     const portPart = parsed.port ? `:${parsed.port}` : "";
     const path = parsed.pathname.replace(/\/+$/, "");
     const queryPart = parsed.search || "";
     const hashPart = parsed.hash || "";
 
-    return `${authPart}${host}${portPart}${path}${queryPart}${hashPart}`;
+    return `${protocol}//${authPart}${host}${portPart}${path}${queryPart}${hashPart}`;
   } catch {
-    return trimmed.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+    return trimmed.replace(/\/+$/, "");
   }
+}
+
+function extractUrlTokens(text) {
+  const matches = text.match(/https?:\/\/[^\s<>()]+|www\.[^\s<>()]+/gi) || [];
+  return matches
+    .map((token) => token.replace(/^["'`(\[]+|["'`.,!?;:)\]]+$/g, ""))
+    .filter(Boolean);
 }
 
 function stripDuplicateUrl(rawMsg, rawUrl) {
@@ -71,16 +57,14 @@ function stripDuplicateUrl(rawMsg, rawUrl) {
     return rawMsg;
   }
 
-  // 1. Exact match removal
   let cleaned = rawMsg.split(rawUrl).join(" ");
 
-  // 2. Minor-formatting match removal (protocol, www., trailing slash)
   const normalizedTarget = normalizeUrlForMatch(rawUrl);
-  const urlLikeTokens = cleaned.match(/(?:https?:\/\/|www\.)?\S+/gi) || [];
+  const urlTokens = extractUrlTokens(cleaned);
 
-  for (const token of urlLikeTokens) {
-    const tokenClean = token.replace(/[),.;!?]+$/, "");
-    if (normalizeUrlForMatch(tokenClean) === normalizedTarget) {
+  for (const token of urlTokens) {
+    const candidate = /^https?:\/\//i.test(token) ? token : `https://${token}`;
+    if (normalizeUrlForMatch(candidate) === normalizedTarget) {
       cleaned = cleaned.split(token).join(" ");
     }
   }
@@ -89,17 +73,46 @@ function stripDuplicateUrl(rawMsg, rawUrl) {
 }
 
 async function postJson(url, payload) {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Request failed (${response.status})`);
+  let response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    const netErr = new Error(
+      "Could not reach backend. Make sure app.py is running."
+    );
+    netErr.kind = "network";
+    throw netErr;
   }
 
-  return response.json();
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    const parseErr = new Error(
+      response.ok
+        ? "Received an invalid response from the server."
+        : `Server returned an invalid response (HTTP ${response.status}).`
+    );
+    parseErr.kind = "invalid_json";
+    parseErr.status = response.status;
+    throw parseErr;
+  }
+
+  if (!response.ok) {
+    const detail = data?.error || data?.message || "";
+    const httpErr = new Error(
+      detail || `Request failed with status ${response.status}.`
+    );
+    httpErr.kind = "http";
+    httpErr.status = response.status;
+    throw httpErr;
+  }
+
+  return data;
 }
 
 function buildSection(titleText, bgColor, borderColor, items, fallbackText) {
@@ -135,6 +148,7 @@ async function analyzeInputs() {
   if (!rawUrl && !rawMsg) {
     setBadgeState("No Input Provided", "badge-medium");
     resultText.textContent = "Please paste a link or suspicious message first.";
+    scrollToResult();
     return;
   }
 
@@ -156,6 +170,7 @@ async function analyzeInputs() {
     if (requests.length === 0) {
       setBadgeState("No Input Provided", "badge-medium");
       resultText.textContent = "Please paste a link or suspicious message first.";
+      scrollToResult();
       return;
     }
 
@@ -271,18 +286,37 @@ async function analyzeInputs() {
 
     resultText.append(scoreCard, reasonsBox, stepsBox);
   } catch (err) {
-    setBadgeState("Connection Error", "badge-high");
-    resultText.textContent = "Could not reach backend. Make sure app.py is running.";
+    if (err?.kind === "network") {
+      setBadgeState("Connection Error", "badge-high");
+      resultText.textContent =
+        "Could not reach backend. Make sure app.py is running.";
+    } else if (err?.kind === "invalid_json") {
+      setBadgeState("Invalid Response", "badge-medium");
+      resultText.textContent =
+        err.message || "Received an invalid response from the server.";
+    } else if (err?.kind === "http") {
+      setBadgeState(
+        err.status === 400 ? "Invalid Input" : "Request Error",
+        err.status === 400 ? "badge-medium" : "badge-high"
+      );
+      resultText.textContent =
+        err.message || `Request failed (HTTP ${err.status ?? "error"}).`;
+    } else {
+      setBadgeState("Error", "badge-high");
+      resultText.textContent =
+        err?.message || "Something went wrong while analyzing your input.";
+    }
   }
 
-  document.getElementById("result").scrollIntoView({ behavior: "smooth" });
+  scrollToResult();
 }
 
 function clearInputs() {
   urlInput.value = "";
   msgInput.value = "";
   setBadgeState("Awaiting Input", "");
-  resultText.textContent = "Run a check above to see detected red flags and next steps.";
+  resultText.textContent =
+    "Run a check above to see detected red flags and next steps.";
   urlInput.focus();
 }
 
