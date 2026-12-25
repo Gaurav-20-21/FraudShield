@@ -1,4 +1,3 @@
-
 import re
 import ipaddress
 from urllib.parse import urlsplit
@@ -65,6 +64,7 @@ def contains_brand(label, brand):
     normalized = normalize_brand_lookalike(label)
 
     return brand in label or brand in normalized
+
 
 def is_official_domain(hostname, official_domains):
     """
@@ -176,14 +176,34 @@ def analyze_url(url):
             "Website uses an IP address instead of a domain name."
         )
 
-    # Rule 2: HTTP instead of HTTPS.
+        ip_address = ipaddress.ip_address(hostname)
+
+        if (
+            ip_address.is_loopback
+            or ip_address.is_private
+            or ip_address.is_link_local
+            or ip_address.is_unspecified
+        ):
+            add_risk(
+                10,
+                "URL points to a local or private network address."
+            )
+
+    # Rule 2: Localhost hostname.
+    if hostname == "localhost" or hostname.endswith(".localhost"):
+        add_risk(
+            10,
+            "URL uses a localhost address instead of a public website."
+        )
+
+    # Rule 3: HTTP instead of HTTPS.
     if parsed.scheme.lower() == "http":
         add_risk(
             10,
             "Website does not use HTTPS encryption."
         )
 
-    # Rule 3: Known URL shorteners.
+    # Rule 4: Known URL shorteners.
     if any(
         hostname == domain or hostname.endswith("." + domain)
         for domain in SHORTENERS
@@ -193,7 +213,7 @@ def analyze_url(url):
             "URL uses a known link-shortening service."
         )
 
-    # Rule 4: Suspicious top-level domain.
+    # Rule 5: Suspicious top-level domain.
     if not is_ip_address:
         tld = hostname.rsplit(".", 1)[-1]
 
@@ -203,7 +223,7 @@ def analyze_url(url):
                 f"Website uses a less common domain extension: .{tld}"
             )
 
-    # Rule 5: Excessive subdomains.
+    # Rule 6: Excessive subdomains.
     if not is_ip_address:
         labels = hostname.split(".")
 
@@ -213,14 +233,14 @@ def analyze_url(url):
                 "Website contains an unusually large number of subdomains."
             )
 
-    # Rule 6: Unusually long URL.
+    # Rule 7: Unusually long URL.
     if len(url) > 100:
         add_risk(
             10,
             "URL is unusually long."
         )
 
-    # Rule 7: Internationalized or Punycode domain.
+    # Rule 8: Internationalized or Punycode domain.
     if (
         not original_hostname.isascii()
         or any(label.startswith("xn--") for label in hostname.split("."))
@@ -230,7 +250,7 @@ def analyze_url(url):
             "Website uses an internationalized domain that needs extra verification."
         )
 
-    # Rule 8: Possible brand impersonation.
+    # Rule 9: Possible brand impersonation.
     if not is_ip_address:
         for brand, official_domains in OFFICIAL_BRAND_DOMAINS.items():
 
@@ -249,14 +269,14 @@ def analyze_url(url):
                 )
                 break
 
-    # Rule 9: Username or password embedded in URL.
+    # Rule 10: Username or password embedded in URL.
     if parsed.username is not None or parsed.password is not None:
         add_risk(
             25,
             "URL contains embedded login credentials."
         )
 
-    # Rule 10: Known malicious domain blocklist.
+    # Rule 11: Known malicious domain blocklist.
     if not is_ip_address:
         blocked_domain = find_blocked_domain(hostname)
 
@@ -265,6 +285,7 @@ def analyze_url(url):
                 60,
                 "Domain or subdomain appears on FraudShield's known malicious domain blocklist."
             )
+
     # Limit score to 100.
     score = min(score, 100)
 

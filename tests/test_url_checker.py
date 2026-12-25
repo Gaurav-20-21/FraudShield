@@ -71,6 +71,16 @@ invalid_test_urls = [
     "https://example.com\\@evil.com",
 ]
 
+# Localhost and private network address tests.
+local_network_test_urls = [
+    "http://localhost",
+    "https://localhost",
+    "http://127.0.0.1",
+    "https://127.0.0.1",
+    "https://[::1]",
+    "https://192.168.1.1",
+    "https://10.0.0.1",
+]
 
 passed = 0
 failed = 0
@@ -145,7 +155,24 @@ for url in invalid_test_urls:
     except ValueError:
         check(True, f"Invalid URL rejected: {url}")
 
+print("\n========== LOCAL NETWORK TESTS ==========")
 
+for url in local_network_test_urls:
+    result = analyze_url(url)
+
+    print("\nURL:", url)
+    print("Score:", result["score"])
+    print("Level:", result["level"])
+    print("Reasons:", result["reasons"])
+
+    check(
+        any(
+            "local" in reason.lower()
+            or "private network" in reason.lower()
+            for reason in result["reasons"]
+        ),
+        f"Local/private address identified: {url}"
+    )
 print("\n========== FINAL SUMMARY ==========")
 print("Passed:", passed)
 print("Failed:", failed)
