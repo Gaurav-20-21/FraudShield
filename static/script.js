@@ -349,7 +349,20 @@ async function analyzeInputs() {
     const combinedScore = Math.max(...successes.map((item) => item.score));
     const levelText = getLevelFromScore(combinedScore);
     const reasons = uniqueList(successes.flatMap((item) => item.reasons));
-    const next_steps = uniqueList(successes.flatMap((item) => item.next_steps));
+    const seenSteps = new Set();
+    const next_steps = successes
+      .flatMap((item) => item.next_steps)
+      .filter((step) => {
+        const key = String(step || "")
+          .toLowerCase()
+          .replace(/\b(do not|never|please)\b/g, " ")
+          .replace(/[^a-z0-9\s]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (!key || seenSteps.has(key)) return false;
+        seenSteps.add(key);
+        return true;
+      });
 
     const level = levelText.toLowerCase();
     const partialTag = failures.length > 0 ? " • Partial" : "";
@@ -368,6 +381,15 @@ async function analyzeInputs() {
       level === "high" ? "#ef4444" : level === "low" ? "#22c55e" : "#f59e0b";
 
     resultText.textContent = "";
+    
+    const isCombined = tasks.length === 2;
+    if (isCombined) {
+      const combinedLabel = document.createElement("div");
+      combinedLabel.style.cssText =
+        "display: inline-block; margin: 4px 0 12px 0; padding: 4px 10px; font-size: 12px; font-weight: 600; color: #38bdf8; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 999px;";
+      combinedLabel.textContent = "Combined Analysis: Message + URL";
+      resultText.appendChild(combinedLabel);
+    }
 
     if (failures.length > 0) {
       const warningMessages = failures.map(
