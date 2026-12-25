@@ -16,6 +16,7 @@ from typing import Any
 
 _DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 _RBI_CUTOFF = datetime(2027, 1, 1)
+_COMPENSATION_END = datetime(2028, 1, 1)
 _MAX_FRAUD_TYPE_LENGTH = 80
 _MAX_PAYMENT_METHOD_LENGTH = 40
 _MAX_BANK_CATEGORY_LENGTH = 40
@@ -234,6 +235,8 @@ def _load_resources() -> tuple[list[dict[str, Any]], dict[str, Any]]:
         action = item.get("action")
         if not isinstance(number, int) or not isinstance(title, str) or not title.strip():
             raise EmergencyResponseDataError("Every Golden Hour step needs an integer step and a title.")
+        if number in steps_by_number:
+            raise EmergencyResponseDataError("Golden Hour data contains duplicate step numbers.")
         if not isinstance(action, str) or not action.strip():
             raise EmergencyResponseDataError("Every Golden Hour step needs a non-empty text action.")
         steps_by_number[number] = dict(item)
@@ -259,7 +262,11 @@ def _load_resources() -> tuple[list[dict[str, Any]], dict[str, Any]]:
     ):
         raise EmergencyResponseDataError("Checklist data must contain an evidence checklist with an items list.")
     for item in checklist["items"]:
-        if not isinstance(item, dict) or not isinstance(item.get("label"), str):
+        if (
+            not isinstance(item, dict)
+            or not isinstance(item.get("label"), str)
+            or not item["label"].strip()
+        ):
             raise EmergencyResponseDataError("Every evidence checklist item must be an object with a text label.")
 
     return [steps_by_number[number] for number in required_steps], checklist
@@ -310,16 +317,21 @@ def _security_action(baseline_action: str, payment_method: str | None, fraud_typ
 
 
 def _compensation_guidance() -> dict[str, Any]:
-    """Return conditional compensation terms without category-specific clauses."""
+    """Return conditional terms after a covered Direction and date are established."""
     return {
         "conditional": True,
-        "summary": "Potential compensation is 85% of net loss or ₹25,000, whichever is less; it is not guaranteed.",
+        "summary": (
+            "If the case meets the relevant Direction's requirements, compensation may be 85% of net loss "
+            "or ₹25,000, whichever is less. The bank must assess the claim; compensation is not guaranteed."
+        ),
         "eligibility": [
             "Bona fide individual victim, including a sole proprietor.",
-            "Gross loss up to ₹50,000 in a case eligible under the applicable final RBI Direction's customer-negligence compensation category.",
+            "Gross loss up to ₹50,000 in a case eligible under the relevant Direction's customer-negligence compensation category.",
             "Bona fide loss must be established under the bank's policy.",
             "Report the fraudulent transaction to both the bank and 1930 or cybercrime.gov.in within 5 calendar days from occurrence.",
             "Available once during the victim's lifetime; net loss is calculated after recoveries.",
+            "The relevant 2026 Direction applies to transactions on or after 1 January 2027. Separately, its compensation clause limits payable losses to fraudulent EBTs occurring up to one year from the Direction's effective date.",
+            "Any payment remains subject to the bank's assessment, applicable eligibility requirements, and all other conditions in the relevant RBI Direction.",
         ],
     }
 
@@ -383,14 +395,27 @@ def _rbi_guidance(transaction_time: datetime | None, bank_category: str | None) 
             "message": "The transaction is on or after 1 January 2027, but the bank category is unknown. The final 2026 Directions are category-specific; confirm the bank category before identifying its instrument. Report immediately.",
             "applicable_direction": None,
             "conditions": [
-                "For third-party breach, zero liability and reversal apply when reported to the bank within 5 calendar days from occurrence; after 5 calendar days, liability is determined under the applicable bank policy.",
-                "Bank-caused negligence or deficiency gives zero liability and reversal regardless of customer reporting.",
-                "Customer negligence may leave the customer liable until reporting to the bank, subject to conditional compensation eligibility.",
+                "Report to the bank immediately. The five-calendar-day third-party-breach condition and the bank-negligence liability protection are conditional on an applicable RBI Direction covering this institution and transaction; this service cannot determine that coverage while the bank category or Direction is unknown.",
+                "Confirm the applicable Direction and liability position with the bank. Compensation applicability cannot be determined while coverage is unknown; customer-negligence and compensation rules depend on the applicable Direction and its eligibility requirements.",
             ],
-            "compensation": _compensation_guidance(),
+            "compensation": None,
         }
 
     direction = _BANK_CATEGORIES[bank_category]
+    compensation_in_period = transaction_time < _COMPENSATION_END
+    compensation_boundary = transaction_time.date() == _COMPENSATION_END.date()
+    if compensation_boundary:
+        compensation_limit_condition = (
+            "The transaction falls on the one-year anniversary date. The RBI Direction states that losses "
+            "must arise from fraudulent EBTs occurring up to one year from the effective date, but this "
+            "service does not decide the anniversary-day boundary; confirm applicability with the bank."
+        )
+    else:
+        compensation_limit_condition = (
+            "The applicable Direction limits compensation to losses on fraudulent EBTs occurring up to one year "
+            "from its effective date. This transaction date is outside the period for which this service presents "
+            "possible compensation; confirm any boundary question with the bank."
+        )
     return {
         "regime": "from_2027",
         "message": f"The transaction is on or after 1 January 2027. The final RBI Directions for {direction['label']} apply, subject to the facts and the bank's assessment.",
@@ -400,8 +425,8 @@ def _rbi_guidance(transaction_time: datetime | None, bank_category: str | None) 
             "Bank negligence or deficiency: zero liability and reversal, whether or not reported by the customer.",
             "Customer negligence: customer liability runs until reporting to the bank, subject to conditional compensation eligibility; unauthorised transactions occurring after the report are borne by the bank.",
             "The bank bears the burden of proving customer liability.",
-        ],
-        "compensation": _compensation_guidance(),
+        ] + ([] if compensation_in_period else [compensation_limit_condition]),
+        "compensation": _compensation_guidance() if compensation_in_period else None,
     }
 
 

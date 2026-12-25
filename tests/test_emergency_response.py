@@ -42,6 +42,20 @@ class EmergencyResponseTests(unittest.TestCase):
         self.assertIn("trusted device", takeover["steps"][2]["action"])
         self.assertNotIn("trusted device", phishing["steps"][2]["action"])
 
+    def test_upi_fraud_and_existing_fraud_aliases_normalize(self):
+        aliases = {
+            "upi fraud": "upi_fraud",
+            "phishing scam": "phishing",
+            "social engineering": "social_engineering",
+            "remote access scam": "remote_access",
+            "unauthorised transaction": "unauthorized_transaction",
+            "card fraud": "card_fraud",
+        }
+        for alias, normalized in aliases.items():
+            with self.subTest(alias=alias):
+                result = self.response(fraud_type=alias)
+                self.assertEqual(result["incident"]["fraud_type"], normalized)
+
     def test_payment_methods_get_specific_steps_without_unrelated_actions(self):
         upi = self.response(payment_method="UPI")
         card = self.response(payment_method="debit card")
@@ -111,6 +125,13 @@ class EmergencyResponseTests(unittest.TestCase):
         self.assertEqual(at_cutoff["rbi_guidance"]["regime"], "from_2027")
         self.assertEqual(at_cutoff["incident"]["transaction_datetime"], "2027-01-01T00:00:00")
 
+    def test_timezone_free_timestamp_is_documented_and_treated_as_ist(self):
+        documentation = " ".join(inspect.getdoc(emergency).split())
+        self.assertIn("Naive datetimes are interpreted as India Standard Time (IST)", documentation)
+        result = self.response(transaction_datetime="2027-01-01T00:00:00")
+        self.assertEqual(result["incident"]["transaction_datetime"], "2027-01-01T00:00:00")
+        self.assertEqual(result["rbi_guidance"]["regime"], "from_2027")
+
     def test_all_five_bank_categories_select_distinct_final_directions(self):
         expected = {
             "commercial_bank": "RBI/2026-27/167",
@@ -143,6 +164,55 @@ class EmergencyResponseTests(unittest.TestCase):
         for phrase in ("Bona fide individual", "₹50,000", "customer-negligence compensation category", "bank's policy", "both the bank and 1930", "5 calendar days", "once during the victim's lifetime", "after recoveries"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, joined)
+
+    def test_compensation_requires_an_established_direction_and_is_date_limited(self):
+        unknown = self.response(bank_category=None)["rbi_guidance"]
+        unsupported = self.response(bank_category="co-operative bank")["rbi_guidance"]
+        for guidance in (unknown, unsupported):
+            with self.subTest(regime=guidance["regime"]):
+                self.assertIsNone(guidance["applicable_direction"])
+                self.assertIsNone(guidance["compensation"])
+                self.assertIn(
+                    "Compensation applicability cannot be determined",
+                    " ".join(guidance["conditions"]),
+                )
+
+        in_period = self.response(transaction_datetime="2027-12-31T23:59:59")
+        anniversary = self.response(transaction_datetime="2028-01-01T12:00:00")
+        outside_period = self.response(transaction_datetime="2028-01-02T00:00:00")
+        compensation = in_period["rbi_guidance"]["compensation"]
+        self.assertIsNotNone(compensation)
+        self.assertTrue(compensation["conditional"])
+        self.assertIn("bank must assess the claim", compensation["summary"])
+        self.assertIn("not guaranteed", compensation["summary"])
+        joined = " ".join(compensation["eligibility"])
+        self.assertIn("up to one year from the Direction's effective date", joined)
+        self.assertIn("Separately", joined)
+        self.assertIn("customer-negligence compensation category", joined)
+        self.assertIn("all other conditions in the relevant RBI Direction", joined)
+
+        self.assertIsNone(anniversary["rbi_guidance"]["compensation"])
+        self.assertIn(
+            "does not decide the anniversary-day boundary",
+            " ".join(anniversary["rbi_guidance"]["conditions"]),
+        )
+
+        self.assertIsNone(outside_period["rbi_guidance"]["compensation"])
+        outside_conditions = " ".join(outside_period["rbi_guidance"]["conditions"])
+        self.assertIn("up to one year from its effective date", outside_conditions)
+        self.assertIn("confirm any boundary question with the bank", outside_conditions)
+
+    def test_unknown_bank_does_not_present_direction_specific_liability_rules_as_universal(self):
+        guidance = self.response(bank_category=None)["rbi_guidance"]
+        self.assertIsNone(guidance["applicable_direction"])
+        self.assertIsNone(guidance["compensation"])
+        conditions = " ".join(guidance["conditions"])
+        self.assertIn("Report to the bank immediately", conditions)
+        self.assertIn("conditional on an applicable RBI Direction covering this institution and transaction", conditions)
+        self.assertIn("cannot determine that coverage", conditions)
+        self.assertIn("Confirm the applicable Direction", conditions)
+        self.assertNotIn("zero liability and reversal apply when reported", conditions)
+        self.assertNotIn("Bank-caused negligence or deficiency gives zero liability", conditions)
 
     def test_compensation_guidance_omits_unconfirmed_category_paragraph_number(self):
         for category in emergency._BANK_CATEGORIES:
@@ -266,6 +336,7 @@ class EmergencyResponseTests(unittest.TestCase):
             {"steps": None},
             {"steps": guide["steps"][:-1]},
             {"steps": guide["steps"] + ["not an object"]},
+            {"steps": guide["steps"] + [dict(guide["steps"][0])]},
             {"steps": [dict(step, action=123) if step["step"] == 3 else step for step in guide["steps"]]},
         ]
         for malformed in malformed_guides:
@@ -280,6 +351,7 @@ class EmergencyResponseTests(unittest.TestCase):
             {"evidence_checklist": {"items": []}},
             {"evidence_checklist": {"items": ["not an object"]}},
             {"evidence_checklist": {"items": [{"label": 7}]}},
+            {"evidence_checklist": {"items": [{"label": "  "}]}},
         ]
         for bad_checklist in bad_checklists:
             with self.subTest(bad_checklist=bad_checklist):

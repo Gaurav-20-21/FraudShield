@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from collections.abc import Mapping
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from io import BytesIO
 from pathlib import Path
@@ -42,10 +44,50 @@ _SENSITIVE_KEY_MARKERS = (
     "secret",
     "securitycode",
 )
-_CREDENTIAL_ASSIGNMENT = re.compile(
-    r"(?i)\b(?:otp|(?:upi|atm)?\s*pin|cvv(?:2)?|password|passcode)\b"
-    r"\s*(?::|=)\s*\S+|"
-    r"\b(?:otp|(?:upi|atm)?\s*pin|cvv(?:2)?)\s+\d{3,}"
+_CREDENTIAL_LABEL = (
+    r"(?:o[\s._-]*t[\s._-]*p|"
+    r"(?:(?:u[\s._-]*p[\s._-]*i|a[\s._-]*t[\s._-]*m)[\s._-]*)?"
+    r"p[\s._-]*i[\s._-]*n|c[\s._-]*v[\s._-]*v(?:[\s._-]*2)?|"
+    r"pass[\s._-]*word|pass[\s._-]*code|security[\s._-]*code|credential|secret)"
+)
+_EXPLICIT_CREDENTIAL_ASSIGNMENT = re.compile(
+    r"(?i)\b" + _CREDENTIAL_LABEL + r"\b\s*[.]?\s*"
+    r"(?:(?:is|was|equals?)\b\s*[,;:!?=.-]*|[:=,#-]\s*|[-\u2013\u2014]\s*)"
+    r"[\"'`]*([^\s]+)"
+)
+_NUMERIC_CREDENTIAL_ASSIGNMENT = re.compile(
+    r"(?i)\b(?:o[\s._-]*t[\s._-]*p|"
+    r"(?:(?:u[\s._-]*p[\s._-]*i|a[\s._-]*t[\s._-]*m)[\s._-]*)?"
+    r"p[\s._-]*i[\s._-]*n|c[\s._-]*v[\s._-]*v(?:[\s._-]*2)?)\b[.]?\s+\d+"
+)
+_DATE_FORMATS = (
+    "%Y-%m-%d",
+    "%d/%m/%Y",
+    "%d-%m-%Y",
+    "%d %B %Y",
+    "%d %b %Y",
+    "%Y-%m-%dT%H:%M",
+    "%Y-%m-%dT%H:%M:%S",
+    "%Y-%m-%dT%H:%M:%S%z",
+    "%d %B %Y, %H:%M IST",
+    "%d %b %Y, %H:%M IST",
+)
+_REQUIRED_PLACEHOLDERS = (
+    "{{customer_name}}",
+    "{{bank_name}}",
+    "{{masked_account}}",
+    "{{transaction_date}}",
+    "{{amount}}",
+    "{{utr_id}}",
+    "{{incident_summary}}",
+)
+_UNRESOLVED_PLACEHOLDER = re.compile(r"{{\s*[^{}]+\s*}}")
+_DEVANAGARI_RUN = re.compile(r"[\u0900-\u097F\uA8E0-\uA8FF]+")
+_HEBREW_RUN = re.compile(r"[\u0590-\u05FF\uFB1D-\uFB4F]+")
+_ACCOUNT_LABEL = re.compile(
+    r"(?i)(\b(?:account|acct\.?|a/c)(?:[\s._-]*(?:number|no\.?))?"
+    r"\s*(?:is\s*)?[:#-]?\s*)"
+    r"((?:\d[\s,./()\-]*){4,}\d)"
 )
 
 
@@ -59,6 +101,20 @@ class LetterTemplateError(RuntimeError):
 
 class LetterPdfDependencyError(RuntimeError):
     """Raised when PDF generation is requested but ReportLab is not installed."""
+
+
+def _contains_credential_assignment(text: str) -> bool:
+    """Detect explicit credential assignments, including one-character values.
+
+    Password/passcode values require an assignment marker or an ``is``/``was``
+    connector. PIN, OTP, and CVV labels also accept a bare numeric value because
+    that is a common way users describe those credentials. A prose mention
+    without a value is not treated as an assignment.
+    """
+    return bool(
+        _EXPLICIT_CREDENTIAL_ASSIGNMENT.search(text)
+        or _NUMERIC_CREDENTIAL_ASSIGNMENT.search(text)
+    )
 
 
 def _contains_sensitive_key(value: Any, path: str = "details") -> str | None:
@@ -100,12 +156,7 @@ def _clean_text(details: Mapping[str, Any], field: str, *, required: bool = True
     maximum = _MAX_LENGTHS[field]
     if len(cleaned) > maximum:
         raise LetterInputError(f"{field} must be {maximum} characters or fewer.")
-    # Remove NUL and non-printing controls while retaining paragraph breaks.
-    cleaned = "".join(
-        character
-        for character in cleaned
-        if character in "\n\r\t" or ord(character) >= 32
-    )
+    cleaned = _remove_nonprinting_controls(cleaned)
     if field != "incident_summary":
         cleaned = re.sub(r"[\r\n\t]+", " ", cleaned)
     return cleaned
@@ -138,12 +189,124 @@ def _validate_amount(value: Any) -> str:
     return format(amount, ",.2f")
 
 
+def _validate_transaction_date(value: Any) -> str:
+    """Accept documented date formats and preserve the user's original text.
+
+    Supported formats are ISO date/datetime, DD/MM/YYYY, DD-MM-YYYY,
+    DD Month YYYY, DD Mon YYYY, and those written dates with 24-hour time
+    followed by IST. A timezone-bearing ISO datetime is also accepted.
+    """
+    if not isinstance(value, str):
+        raise LetterInputError("transaction_date must be text in a supported date format.")
+    cleaned = value.strip()
+    if not cleaned or len(cleaned) > _MAX_LENGTHS["transaction_date"]:
+        raise LetterInputError("transaction_date is required and must use a supported date format.")
+    for date_format in _DATE_FORMATS:
+        try:
+            datetime.strptime(cleaned, date_format)
+            return cleaned
+        except ValueError:
+            continue
+    raise LetterInputError("transaction_date must be a valid date in a supported format.")
+
+
+def _mask_number(digits: str) -> str:
+    """Return a masked numeric identifier that keeps only its final four digits."""
+    return ("*" * max(4, len(digits) - 4)) + digits[-4:]
+
+
+def _remove_nonprinting_controls(text: str) -> str:
+    """Remove invisible controls while preserving ordinary combining marks."""
+    return "".join(
+        character
+        for character in text
+        if character in "\n\r\t"
+        or (
+            unicodedata.category(character) not in {"Cc", "Cf", "Cs"}
+            and ord(character) != 0x034F
+        )
+    )
+
+
+def _security_view(text: str) -> tuple[str, list[tuple[int, int]]]:
+    """Build an NFKC security view and map each normalized char to source span.
+
+    Combining marks are omitted only from this detection representation. They
+    remain in user-visible text unless they are the invisible grapheme joiner.
+    This lets security checks recognize labels and digits split by invisible
+    characters without stripping accents from names or descriptions.
+    """
+    normalized: list[str] = []
+    source_spans: list[tuple[int, int]] = []
+    for index, character in enumerate(text):
+        category = unicodedata.category(character)
+        if character in "\n\r\t":
+            normalized.append(" ")
+            source_spans.append((index, index + 1))
+            continue
+        if category in {"Cc", "Cf", "Cs", "Mn", "Mc", "Me"} or ord(character) == 0x034F:
+            continue
+        expanded = unicodedata.normalize("NFKC", character)
+        for normalized_character in expanded:
+            normalized.append(normalized_character)
+            source_spans.append((index, index + 1))
+    return "".join(normalized), source_spans
+
+
+def _apply_mapped_replacements(
+    text: str,
+    normalized_text: str,
+    source_spans: list[tuple[int, int]],
+    replacements: list[tuple[int, int, str]],
+) -> str:
+    """Apply normalized match spans to their original source spans in reverse."""
+    del normalized_text  # The spans already identify all required source positions.
+    mapped = []
+    for start, end, replacement in replacements:
+        if start < end and end <= len(source_spans):
+            mapped.append((source_spans[start][0], source_spans[end - 1][1], replacement))
+
+    # A known account can also match the contextual label expression. Merge
+    # overlapping source ranges before editing so stale offsets cannot expose
+    # digits or corrupt adjacent text.
+    merged: list[tuple[int, int, str]] = []
+    for start, end, replacement in sorted(mapped):
+        if merged and start < merged[-1][1]:
+            old_start, old_end, old_replacement = merged[-1]
+            merged[-1] = (old_start, max(old_end, end), old_replacement)
+        else:
+            merged.append((start, end, replacement))
+    for start, end, replacement in reversed(merged):
+        text = text[:start] + replacement + text[end:]
+    return text
+
+
 def _redact_account_in_text(text: str, digits: str, masked_account: str) -> str:
-    """Redact an unmasked account sequence if the user repeated it in text."""
-    if len(digits) < 5:
-        return text
-    pattern = r"(?<!\d)" + r"[\s,-]*".join(re.escape(digit) for digit in digits) + r"(?!\d)"
-    return re.sub(pattern, masked_account, text)
+    """Redact the known account or a number explicitly labeled as an account."""
+    normalized_text, source_spans = _security_view(text)
+    replacements: list[tuple[int, int, str]] = []
+    normalized_digits, _ = _security_view(digits)
+    normalized_digits = re.sub(r"\D", "", normalized_digits)
+
+    if len(normalized_digits) >= 5:
+        known_pattern = re.compile(
+            r"(?<!\d)" + r"[\s,./()\-]*".join(re.escape(digit) for digit in normalized_digits) + r"(?!\d)"
+        )
+        replacements.extend(
+            (match.start(), match.end(), masked_account)
+            for match in known_pattern.finditer(normalized_text)
+        )
+
+    for match in _ACCOUNT_LABEL.finditer(normalized_text):
+        account_digits = re.sub(r"\D", "", match.group(2))
+        replacements.append((match.start(2), match.end(2), _mask_number(account_digits)))
+
+    return _apply_mapped_replacements(text, normalized_text, source_spans, replacements)
+
+
+def _redact_all_account_numbers(text: str, known_digits: str, masked_account: str) -> str:
+    """Redact the known account and contextual account-labeled values only."""
+    return _redact_account_in_text(text, known_digits, masked_account)
 
 
 def _validated_details(details: Mapping[str, Any]) -> dict[str, str]:
@@ -157,7 +320,7 @@ def _validated_details(details: Mapping[str, Any]) -> dict[str, str]:
     normalized = {
         "customer_name": _clean_text(details, "customer_name"),
         "bank_name": _clean_text(details, "bank_name"),
-        "transaction_date": _clean_text(details, "transaction_date"),
+        "transaction_date": _validate_transaction_date(details.get("transaction_date")),
         "amount": _validate_amount(details.get("amount")),
         "utr_id": _clean_text(details, "utr_id"),
         "incident_summary": _clean_text(details, "incident_summary"),
@@ -167,17 +330,20 @@ def _validated_details(details: Mapping[str, Any]) -> dict[str, str]:
     account_digits = re.sub(r"\D", "", raw_account)
     normalized["masked_account"] = _mask_account_number(raw_account)
 
-    if _CREDENTIAL_ASSIGNMENT.search(normalized["incident_summary"]):
-        raise LetterInputError("Incident description appears to contain an authentication credential; remove it.")
-    if normalized["contact_details"] and _CREDENTIAL_ASSIGNMENT.search(normalized["contact_details"]):
-        raise LetterInputError("Contact details must not contain authentication credentials.")
-
-    normalized["incident_summary"] = _redact_account_in_text(
-        normalized["incident_summary"], account_digits, normalized["masked_account"]
-    )
-    normalized["contact_details"] = _redact_account_in_text(
-        normalized["contact_details"], account_digits, normalized["masked_account"]
-    )
+    for field, text in normalized.items():
+        security_text, _ = _security_view(text)
+        if _contains_credential_assignment(security_text):
+            if field == "contact_details":
+                raise LetterInputError("Contact details must not contain authentication credentials.")
+            if field == "incident_summary":
+                raise LetterInputError("Incident description must not contain authentication credentials.")
+            raise LetterInputError(f"{field} must not contain authentication credentials.")
+        if field not in {"amount", "transaction_date"}:
+            normalized[field] = _redact_all_account_numbers(
+                text,
+                "" if field == "utr_id" else account_digits,
+                normalized["masked_account"],
+            )
     return normalized
 
 
@@ -194,6 +360,16 @@ def _load_letter_template() -> tuple[dict[str, Any], str]:
     template = letter_data.get("template")
     if not isinstance(template, str) or not template.strip():
         raise LetterTemplateError("The bank complaint letter template is missing its text template.")
+    declared_placeholders = letter_data.get("placeholders")
+    if not isinstance(declared_placeholders, list) or any(
+        not isinstance(item, str) for item in declared_placeholders
+    ):
+        raise LetterTemplateError("The bank complaint letter template has an invalid placeholder list.")
+    if any(
+        placeholder not in declared_placeholders or placeholder not in template
+        for placeholder in _REQUIRED_PLACEHOLDERS
+    ):
+        raise LetterTemplateError("The bank complaint letter template is missing a required placeholder.")
     return letter_data, template
 
 
@@ -219,6 +395,9 @@ def generate_complaint_letter(details: Mapping[str, Any]) -> str:
     letter = template
     for placeholder, replacement in placeholders.items():
         letter = letter.replace(placeholder, replacement)
+
+    if _UNRESOLVED_PLACEHOLDER.search(letter):
+        raise LetterTemplateError("The generated bank complaint letter contains unresolved placeholders.")
 
     letter = letter.replace(
         "I request you to:",
@@ -250,8 +429,89 @@ def _ensure_subject(letter_data: Mapping[str, Any], letter: str) -> str:
 
 
 def _pdf_paragraph_markup(paragraph_text: str) -> str:
-    """Escape untrusted text before it reaches ReportLab's paragraph parser."""
-    return escape(paragraph_text).replace("\n", "<br/>")
+    """Escape text and select bundled fonts for Hebrew and Devanagari runs."""
+    pieces: list[str] = []
+    position = 0
+    script_runs = sorted(
+        [*_DEVANAGARI_RUN.finditer(paragraph_text), *_HEBREW_RUN.finditer(paragraph_text)],
+        key=lambda match: match.start(),
+    )
+    for match in script_runs:
+        pieces.append(escape(paragraph_text[position : match.start()]))
+        font_name = "FraudShieldDevanagari" if _DEVANAGARI_RUN.fullmatch(match.group(0)) else "FraudShieldHebrew"
+        pieces.append(
+            f'<font name="{font_name}">'
+            + escape(match.group(0))
+            + "</font>"
+        )
+        position = match.end()
+    pieces.append(escape(paragraph_text[position:]))
+    return "".join(pieces).replace("\n", "<br/>")
+
+
+def _split_pdf_script_runs(paragraph_text: str) -> list[tuple[str, str]]:
+    """Keep RTL and complex-script runs in separate layout paragraphs.
+
+    ReportLab's experimental bidi/shaping path can corrupt glyph subsets when
+    Devanagari, Hebrew, and punctuation are shaped together. Splitting script
+    runs preserves their source order and gives each run the correct direction
+    and embedded font while keeping the surrounding Latin text intact.
+    """
+    matches = sorted(
+        [*_DEVANAGARI_RUN.finditer(paragraph_text), *_HEBREW_RUN.finditer(paragraph_text)],
+        key=lambda match: match.start(),
+    )
+    if not matches:
+        return [(paragraph_text, "latin")]
+
+    runs: list[tuple[str, str]] = []
+    position = 0
+    for match in matches:
+        if position < match.start():
+            runs.append((paragraph_text[position : match.start()], "latin"))
+        run_type = "devanagari" if _DEVANAGARI_RUN.fullmatch(match.group(0)) else "hebrew"
+        runs.append((match.group(0), run_type))
+        position = match.end()
+    if position < len(paragraph_text):
+        runs.append((paragraph_text[position:], "latin"))
+    return runs
+
+
+def _register_pdf_fonts() -> None:
+    """Register bundled, embedded Unicode fonts and require HarfBuzz shaping."""
+    try:
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.ttfonts import TTFont, uharfbuzz
+    except ImportError as exc:
+        raise LetterPdfDependencyError(
+            "Unicode PDF generation requires ReportLab and its HarfBuzz support."
+        ) from exc
+
+    if uharfbuzz is None:
+        raise LetterPdfDependencyError(
+            "Unicode PDF generation requires the pinned uharfbuzz dependency."
+        )
+
+    font_dir = Path(__file__).resolve().parent.parent / "assets" / "fonts"
+    import reportlab
+
+    font_files = {
+        "FraudShieldLatin": Path(reportlab.__file__).resolve().parent / "fonts" / "Vera.ttf",
+        "FraudShieldHebrew": font_dir / "NotoSansHebrew-Regular.ttf",
+        "FraudShieldDevanagari": font_dir / "NotoSansDevanagari-Regular.ttf",
+    }
+    for font_name, font_path in font_files.items():
+        if font_name not in pdfmetrics.getRegisteredFontNames():
+            if not font_path.is_file():
+                raise LetterPdfDependencyError(
+                    f"A bundled Unicode PDF font is missing: {font_path.name}."
+                )
+            try:
+                pdfmetrics.registerFont(TTFont(font_name, str(font_path), shapable=True))
+            except (OSError, ValueError) as exc:
+                raise LetterPdfDependencyError(
+                    f"A bundled Unicode PDF font could not be loaded: {font_path.name}."
+                ) from exc
 
 
 def _validate_letter_text(letter_text: Any) -> str:
@@ -260,9 +520,11 @@ def _validate_letter_text(letter_text: Any) -> str:
         raise LetterInputError("letter_text must be non-empty text.")
     if len(letter_text) > 12000:
         raise LetterInputError("letter_text must be 12000 characters or fewer.")
-    if _CREDENTIAL_ASSIGNMENT.search(letter_text):
+    safe_text = _remove_nonprinting_controls(letter_text)
+    security_text, _ = _security_view(safe_text)
+    if _contains_credential_assignment(security_text):
         raise LetterInputError("The letter text appears to contain an authentication credential.")
-    return letter_text
+    return _redact_all_account_numbers(safe_text, "", "****")
 
 
 def generate_pdf_from_text(letter_text: str) -> bytes:
@@ -280,6 +542,8 @@ def generate_pdf_from_text(letter_text: str) -> bytes:
             "PDF generation requires ReportLab. Install the reportlab package in the application environment."
         ) from exc
 
+    _register_pdf_fonts()
+
     output = BytesIO()
     document = SimpleDocTemplate(
         output,
@@ -295,19 +559,39 @@ def generate_pdf_from_text(letter_text: str) -> bytes:
     body_style = ParagraphStyle(
         "ComplaintBody",
         parent=base_style,
-        fontName="Helvetica",
+        fontName="FraudShieldLatin",
         fontSize=10.5,
         leading=15,
         textColor=colors.HexColor("#202124"),
         alignment=TA_LEFT,
         spaceAfter=5,
+        shaping=1,
+    )
+    rtl_style = ParagraphStyle(
+        "ComplaintBodyRTL",
+        parent=body_style,
+        alignment=2,
+        wordWrap="RTL",
+    )
+    devanagari_style = ParagraphStyle(
+        "ComplaintBodyDevanagari",
+        parent=body_style,
+        fontName="FraudShieldDevanagari",
+        wordWrap="LTR",
     )
 
     story = []
     for paragraph_text in safe_text.split("\n\n"):
-        escaped_paragraph = _pdf_paragraph_markup(paragraph_text)
-        story.append(Paragraph(escaped_paragraph or "&#160;", body_style))
-        story.append(Spacer(1, 2))
+        for script_text, script in _split_pdf_script_runs(paragraph_text):
+            escaped_paragraph = _pdf_paragraph_markup(script_text)
+            if script == "hebrew":
+                paragraph_style = rtl_style
+            elif script == "devanagari":
+                paragraph_style = devanagari_style
+            else:
+                paragraph_style = body_style
+            story.append(Paragraph(escaped_paragraph or "&#160;", paragraph_style))
+            story.append(Spacer(1, 2))
     document.build(story)
     return output.getvalue()
 
