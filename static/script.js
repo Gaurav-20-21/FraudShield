@@ -381,7 +381,6 @@ async function analyzeInputs() {
       level === "high" ? "#ef4444" : level === "low" ? "#22c55e" : "#f59e0b";
 
     resultText.textContent = "";
-    
     const isCombined = tasks.length === 2;
     if (isCombined) {
       const combinedLabel = document.createElement("div");
