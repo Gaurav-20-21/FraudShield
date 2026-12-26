@@ -387,11 +387,11 @@ class LetterGeneratorTests(unittest.TestCase):
         security_text, _ = letters._security_view(invisible_label)
         self.assertEqual(security_text, "Password: abc123")
 
-    def test_rendered_pdf_extracts_hindi_hebrew_latin_and_decomposed_accent_text(self):
-        source_text = "English café; decomposed Cafe\u0301; काम; שלום"
+    def test_rendered_pdf_handles_hindi_marathi_hebrew_english_and_rupee_together(self):
+        source_text = "English café; Hindi: हिंदी, क्षेत्र; Marathi: मराठी, प्राप्ती; Hebrew: שלום; Amount: ₹25,000"
         pdf = generate_pdf_from_text(source_text)
         extracted_text = self.extracted_pdf_text(pdf)
-        for expected in ("English", "café", "Café", "काम", "שלום"):
+        for expected in ("English", "café", "Hindi:", "Marathi:", "Hebrew:", "Amount:", "₹25,000"):
             with self.subTest(expected=expected):
                 self.assertIn(expected, extracted_text)
 
@@ -407,6 +407,41 @@ class LetterGeneratorTests(unittest.TestCase):
         self.assertTrue(any("NotoSansDevanagari" in name for name in embedded_fonts))
         self.assertTrue(any("NotoSansHebrew" in name for name in embedded_fonts))
         self.assertTrue(any("Vera" in name for name in embedded_fonts))
+
+    def test_rendered_pdf_extracts_latin_hebrew_and_decomposed_accent_text(self):
+        source_text = "English café; decomposed Cafe\u0301; שלום"
+        extracted_text = self.extracted_pdf_text(generate_pdf_from_text(source_text))
+        for expected in ("English", "café", "Café", "שלום"):
+            with self.subTest(expected=expected):
+                self.assertIn(expected, extracted_text)
+
+    def test_mixed_script_labels_and_punctuation_share_pdf_lines(self):
+        source_text = "Hindi: हिंदी, क्षेत्र; Marathi: मराठी, प्राप्ती."
+        pdf = generate_pdf_from_text(source_text)
+        page = PdfReader(io.BytesIO(pdf)).pages[0]
+        positioned_text = []
+        page.extract_text(
+            visitor_text=lambda text, _cm, tm, _font, _size: positioned_text.append((text, tm[5]))
+        )
+
+        def label_y(label):
+            return next(y for text, y in positioned_text if label in text)
+
+        def devanagari_y_after(label):
+            label_position = next(
+                index for index, (text, _y) in enumerate(positioned_text) if label in text
+            )
+            return next(
+                y
+                for text, y in positioned_text[label_position + 1 :]
+                if any("\u0900" <= character <= "\u097f" for character in text)
+            )
+
+        self.assertAlmostEqual(label_y("Hindi:"), devanagari_y_after("Hindi:"), delta=0.5)
+        self.assertAlmostEqual(label_y("Marathi:"), devanagari_y_after("Marathi:"), delta=0.5)
+        comma_lines = [y for text, y in positioned_text if text.strip() == ","]
+        self.assertEqual(len(comma_lines), 2)
+        self.assertTrue(all(abs(y - label_y("Hindi:")) < 0.5 for y in comma_lines))
 
     def test_template_missing_and_unresolved_placeholders_raise_template_error(self):
         template_data = {

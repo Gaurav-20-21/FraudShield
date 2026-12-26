@@ -446,16 +446,19 @@ def _pdf_paragraph_markup(paragraph_text: str) -> str:
         )
         position = match.end()
     pieces.append(escape(paragraph_text[position:]))
-    return "".join(pieces).replace("\n", "<br/>")
+    # Vera (the Latin font) has no Indian rupee glyph. The bundled
+    # Devanagari font includes it, so route this one symbol explicitly without
+    # changing the surrounding script runs or their shaping behavior.
+    return "".join(pieces).replace("₹", '<font name="FraudShieldCurrency">₹</font>').replace("\n", "<br/>")
 
 
 def _split_pdf_script_runs(paragraph_text: str) -> list[tuple[str, str]]:
-    """Keep RTL and complex-script runs in separate layout paragraphs.
+    """Keep RTL and complex-script runs independently shaped.
 
     ReportLab's experimental bidi/shaping path can corrupt glyph subsets when
     Devanagari, Hebrew, and punctuation are shaped together. Splitting script
     runs preserves their source order and gives each run the correct direction
-    and embedded font while keeping the surrounding Latin text intact.
+    and embedded font. Paragraph construction lays these runs out inline.
     """
     matches = sorted(
         [*_DEVANAGARI_RUN.finditer(paragraph_text), *_HEBREW_RUN.finditer(paragraph_text)],
@@ -475,6 +478,37 @@ def _split_pdf_script_runs(paragraph_text: str) -> list[tuple[str, str]]:
     if position < len(paragraph_text):
         runs.append((paragraph_text[position:], "latin"))
     return runs
+
+
+def _pdf_run_width(paragraph: Any) -> float:
+    """Return the natural single-line width of an independently shaped run."""
+    paragraph.wrap(10000, 10000)
+    lines = getattr(paragraph.blPara, "lines", ())
+    if not lines:
+        return 1
+    return max(1, max(line.maxWidth - line.extraSpace for line in lines) + 0.5)
+
+
+def _pdf_run_groups(runs: list[tuple[str, str]]) -> list[list[tuple[str, str]]]:
+    """Keep labels with the following script run and punctuation with text."""
+    groups: list[list[tuple[str, str]]] = []
+    position = 0
+    while position < len(runs):
+        text, script = runs[position]
+        if script == "latin" and position + 1 < len(runs):
+            next_text, next_script = runs[position + 1]
+            label = text.rstrip().endswith(":")
+            punctuation_only = bool(text.strip()) and all(
+                not character.isalnum() and not character.isspace()
+                for character in text.strip()
+            )
+            if next_script != "latin" and (label or punctuation_only):
+                groups.append([(text, script), (next_text, next_script)])
+                position += 2
+                continue
+        groups.append([runs[position]])
+        position += 1
+    return groups
 
 
 def _register_pdf_fonts() -> None:
@@ -513,6 +547,19 @@ def _register_pdf_fonts() -> None:
                     f"A bundled Unicode PDF font could not be loaded: {font_path.name}."
                 ) from exc
 
+    # ReportLab's HarfBuzz subset path cannot subset the rupee glyph from this
+    # font reliably. Register a non-shaped alias for this standalone symbol;
+    # the Devanagari run font above remains shaped as before.
+    currency_font = "FraudShieldCurrency"
+    currency_path = font_dir / "NotoSansDevanagari-Regular.ttf"
+    if currency_font not in pdfmetrics.getRegisteredFontNames():
+        try:
+            pdfmetrics.registerFont(TTFont(currency_font, str(currency_path), shapable=False))
+        except (OSError, ValueError) as exc:
+            raise LetterPdfDependencyError(
+                f"A bundled Unicode PDF font could not be loaded: {currency_path.name}."
+            ) from exc
+
 
 def _validate_letter_text(letter_text: Any) -> str:
     """Validate editable letter text before placing it into a PDF."""
@@ -536,7 +583,7 @@ def generate_pdf_from_text(letter_text: str) -> bytes:
         from reportlab.lib.pagesizes import A4
         from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
         from reportlab.lib.units import mm
-        from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
+        from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
     except ImportError as exc:
         raise LetterPdfDependencyError(
             "PDF generation requires ReportLab. Install the reportlab package in the application environment."
@@ -567,6 +614,11 @@ def generate_pdf_from_text(letter_text: str) -> bytes:
         spaceAfter=5,
         shaping=1,
     )
+    currency_style = ParagraphStyle(
+        "ComplaintBodyCurrency",
+        parent=body_style,
+        shaping=0,
+    )
     rtl_style = ParagraphStyle(
         "ComplaintBodyRTL",
         parent=body_style,
@@ -582,16 +634,86 @@ def generate_pdf_from_text(letter_text: str) -> bytes:
 
     story = []
     for paragraph_text in safe_text.split("\n\n"):
-        for script_text, script in _split_pdf_script_runs(paragraph_text):
-            escaped_paragraph = _pdf_paragraph_markup(script_text)
-            if script == "hebrew":
-                paragraph_style = rtl_style
-            elif script == "devanagari":
-                paragraph_style = devanagari_style
-            else:
-                paragraph_style = body_style
-            story.append(Paragraph(escaped_paragraph or "&#160;", paragraph_style))
+        runs = _split_pdf_script_runs(paragraph_text)
+        if len(runs) == 1:
+            script_text, script = runs[0]
+            paragraph_style = (
+                rtl_style if script == "hebrew"
+                else devanagari_style if script == "devanagari"
+                else currency_style if "₹" in script_text
+                else body_style
+            )
+            story.append(Paragraph(_pdf_paragraph_markup(script_text) or "&#160;", paragraph_style))
             story.append(Spacer(1, 2))
+            continue
+
+        # Keep each script in its own Paragraph so ReportLab shapes and
+        # subsets each font independently. Borderless table rows place those
+        # paragraphs inline, keeping labels and punctuation next to their
+        # corresponding script instead of giving every run a separate line.
+        available_width = document.width
+        row_cells: list[Any] = []
+        row_widths: list[float] = []
+        row_width = 0.0
+
+        def flush_run_row() -> None:
+            nonlocal row_cells, row_widths, row_width
+            if row_cells:
+                story.append(
+                    Table(
+                        [row_cells],
+                        colWidths=row_widths,
+                        hAlign="LEFT",
+                        style=TableStyle(
+                            [
+                                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                                ("RIGHTPADDING", (0, 0), (-1, -1), 2),
+                                ("TOPPADDING", (0, 0), (-1, -1), 0),
+                                ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                            ]
+                        ),
+                    )
+                )
+                row_cells = []
+                row_widths = []
+                row_width = 0.0
+
+        for group in _pdf_run_groups(runs):
+            group_cells: list[Any] = []
+            group_widths: list[float] = []
+            for script_text, script in group:
+                if script == "hebrew":
+                    paragraph_style = rtl_style
+                elif script == "devanagari":
+                    paragraph_style = devanagari_style
+                elif "₹" in script_text:
+                    # Use the font's direct cmap for the standalone currency
+                    # glyph; shaping it in ReportLab 5.2 produces an invalid
+                    # subset glyph ID.
+                    paragraph_style = currency_style
+                else:
+                    paragraph_style = body_style
+                run_paragraph = Paragraph(
+                    _pdf_paragraph_markup(script_text) or "&#160;",
+                    paragraph_style,
+                )
+                group_cells.append(run_paragraph)
+                group_widths.append(_pdf_run_width(run_paragraph) + 2)
+
+            group_width = sum(group_widths)
+            if group_width > available_width:
+                width_scale = available_width / group_width
+                group_widths = [width * width_scale for width in group_widths]
+                group_width = available_width
+            if row_cells and row_width + group_width > available_width:
+                flush_run_row()
+            row_cells.extend(group_cells)
+            row_widths.extend(group_widths)
+            row_width += group_width
+
+        flush_run_row()
+        story.append(Spacer(1, 2))
     document.build(story)
     return output.getvalue()
 
