@@ -5,4 +5,7 @@ flask-cors==6.0.5
 itsdangerous==2.2.0
 Jinja2==3.1.6
 MarkupSafe==3.0.4
+reportlab==5.2.0
+uharfbuzz==0.57.0
+pypdf==7.4.2
 Werkzeug==3.1.9
