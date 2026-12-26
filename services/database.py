@@ -147,7 +147,7 @@ def add_blocked_phrase(phrase, category="", reason=""):
 
 
 def find_blocked_domain(domain):
-    """Find an exact blocked domain or one of its subdomains."""
+    """Find an exact blocked domain or one of its subdomains efficiently."""
     try:
         domain = normalize_domain(domain)
     except ValueError:
@@ -156,20 +156,23 @@ def find_blocked_domain(domain):
     connection = get_connection()
 
     try:
-        cursor = connection.cursor()
+        labels = domain.split(".")
 
-        cursor.execute("""
-            SELECT domain, reason, source
-            FROM blocked_domains
-        """)
+        # Check the full hostname, then each parent domain.
+        # UNIQUE(domain) provides an index for exact lookups.
+        for index in range(len(labels) - 1):
+            candidate = ".".join(labels[index:])
 
-        for row in cursor.fetchall():
-            blocked_domain = row["domain"]
+            row = connection.execute(
+                """
+                SELECT domain, reason, source
+                FROM blocked_domains
+                WHERE domain = ?
+                """,
+                (candidate,)
+            ).fetchone()
 
-            if (
-                domain == blocked_domain
-                or domain.endswith("." + blocked_domain)
-            ):
+            if row is not None:
                 return dict(row)
 
         return None
