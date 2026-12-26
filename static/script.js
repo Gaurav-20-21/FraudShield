@@ -351,18 +351,18 @@ async function analyzeInputs() {
     const reasons = uniqueList(successes.flatMap((item) => item.reasons));
     const seenSteps = new Set();
     const next_steps = successes
-      .flatMap((item) => item.next_steps)
-      .filter((step) => {
-        const key = String(step || "")
-          .toLowerCase()
-          .replace(/\b(do not|never|please)\b/g, " ")
-          .replace(/[^a-z0-9\s]/g, " ")
-          .replace(/\s+/g, " ")
-          .trim();
-        if (!key || seenSteps.has(key)) return false;
-        seenSteps.add(key);
-        return true;
-      });
+  .flatMap((item) => item.next_steps)
+  .filter((step) => {
+    const key = String(step || "")
+      .toLowerCase()
+      .replace(/\bplease\b/g, " ")
+      .replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!key || seenSteps.has(key)) return false;
+    seenSteps.add(key);
+    return true;
+  });
 
     const level = levelText.toLowerCase();
     const partialTag = failures.length > 0 ? " • Partial" : "";
