@@ -212,6 +212,25 @@ class TestDatabase(unittest.TestCase):
 
         self.assertIsNotNone(result)
 
+    def test_find_deeply_nested_blocked_subdomain(self):
+        database.add_blocked_domain("fraud-test.example")
+
+        result = database.find_blocked_domain(
+            "login.account.secure.fraud-test.example"
+        )
+
+        self.assertIsNotNone(result)
+        self.assertEqual(result["domain"], "fraud-test.example")
+
+    def test_deceptive_domain_suffix_not_blocked(self):
+        database.add_blocked_domain("fraud-test.example")
+
+        result = database.find_blocked_domain(
+            "fraud-test.example.evil.com"
+        )
+
+        self.assertIsNone(result)
+
     def test_unrelated_domain_not_blocked(self):
         database.add_blocked_domain("fraud-test.example")
 

@@ -97,7 +97,11 @@ def analyze_url(url):
         raise ValueError("URL contains invalid whitespace or characters.")
 
     # Reject malformed or unsupported explicit schemes.
-    if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", url) and "://" not in url:
+    if (
+        re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", url)
+        and "://" not in url
+        and not re.match(r"^[^/:]+:\d+(?:/|$)", url)
+    ):
         raise ValueError("Please enter a valid HTTP or HTTPS URL.")
 
     # Add HTTPS when the user enters a domain without a scheme.

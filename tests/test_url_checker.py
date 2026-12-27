@@ -11,6 +11,7 @@ safe_test_urls = [
     "https://www.sbi.co.in",
     "https://www.microsoft.com",
     "https://example.com",
+    "example.com:8080",
     "https://modern.com",
     "https://minimum.com",
     "https://origin.com",
