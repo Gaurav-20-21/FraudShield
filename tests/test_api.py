@@ -53,6 +53,40 @@ class GoldenHourApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json()["data"]["reporting_guidance"]["rbi_guidance"]["regime"], "before_2027")
 
+    def test_emergency_response_rejects_unsupported_bank_category(self):
+        payload = dict(self.emergency_payload, bank_category="unsupported institution")
+        response = self.post_json("/api/emergency-response", payload)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.get_json()["success"], False)
+        self.assertIn("bank_category is not one of the supported", response.get_json()["error"])
+
+    def test_emergency_response_uses_the_documented_date_boundary(self):
+        cases = (
+            ("2026-12-31", "23:59", "before_2027", "RBI/2017-18/15"),
+            ("2027-01-01", "00:00", "from_2027", "RBI/2026-27/167"),
+            ("2027-01-02", "00:00", "from_2027", "RBI/2026-27/167"),
+        )
+        for transaction_date, transaction_time, regime, direction_number in cases:
+            with self.subTest(transaction_date=transaction_date):
+                payload = dict(
+                    self.emergency_payload,
+                    transaction_date=transaction_date,
+                    transaction_time=transaction_time,
+                    bank_category="commercial_bank",
+                )
+                response = self.post_json("/api/emergency-response", payload)
+                self.assertEqual(response.status_code, 200)
+                body = response.get_json()
+                guidance = body["data"]["reporting_guidance"]["rbi_guidance"]
+                self.assertEqual(guidance["regime"], regime)
+                self.assertIn(direction_number, guidance["applicable_direction"]["number"])
+                warning = body["data"]["reporting_guidance"]["warning"]
+                self.assertIn("No recovery, refund, or zero-liability outcome is guaranteed", warning)
+                self.assertIn("depend on the facts", warning)
+                if regime == "from_2027":
+                    self.assertTrue(guidance["compensation"]["conditional"])
+                    self.assertIn("not guaranteed", guidance["compensation"]["summary"])
+
     def test_emergency_response_rejects_missing_fields_and_invalid_datetime(self):
         for payload in (
             {"fraud_type": "upi_fraud"},
@@ -140,6 +174,82 @@ class GoldenHourApiTests(unittest.TestCase):
         self.assertEqual(response.mimetype, "application/json")
         self.assertNotIn(private_text, response.get_data(as_text=True))
         self.assertNotIn(private_text, log_output.getvalue())
+
+    def test_new_endpoints_reject_unsupported_content_types_with_415_json(self):
+        cases = (
+            ("/api/emergency-response", {"fraud_type": "x"}),
+            ("/api/generate-letter", {"details": {}}),
+            ("/api/download-letter", {"letter_text": "text"}),
+        )
+        for path, payload in cases:
+            with self.subTest(path=path):
+                response = self.client.post(
+                    path,
+                    data="x=y",
+                    content_type="application/x-www-form-urlencoded",
+                )
+                self.assertEqual(response.status_code, 415)
+                self.assert_api_error(response)
+
+    def test_new_endpoints_reject_malformed_and_non_object_json_with_400(self):
+        paths = (
+            "/api/emergency-response",
+            "/api/generate-letter",
+            "/api/download-letter",
+        )
+        for path in paths:
+            malformed = self.client.post(path, data="{bad", content_type="application/json")
+            self.assertEqual(malformed.status_code, 400, path)
+            self.assert_api_error(malformed)
+            for payload in ([], "not an object", 12):
+                with self.subTest(path=path, payload=payload):
+                    response = self.client.post(path, json=payload)
+                    self.assertEqual(response.status_code, 400)
+                    self.assert_api_error(response)
+            null_response = self.client.post(path, data="null", content_type="application/json")
+            self.assertEqual(null_response.status_code, 400, path)
+            self.assert_api_error(null_response)
+
+    def test_new_endpoints_reject_missing_required_fields_with_400(self):
+        for path in (
+            "/api/emergency-response",
+            "/api/generate-letter",
+            "/api/download-letter",
+        ):
+            with self.subTest(path=path):
+                response = self.post_json(path, {})
+                self.assertEqual(response.status_code, 400)
+                self.assert_api_error(response)
+
+    def test_new_endpoints_keep_the_golden_hour_413_error_contract(self):
+        for path in (
+            "/api/emergency-response",
+            "/api/generate-letter",
+            "/api/download-letter",
+        ):
+            with self.subTest(path=path):
+                response = self.post_json(path, {"oversized": "x" * 70000})
+                self.assertEqual(response.status_code, 413)
+                self.assert_api_error(response)
+
+    def test_existing_endpoints_keep_their_success_response_contracts(self):
+        url_response = self.post_json("/api/check-url", {"url": "https://example.com"})
+        message_response = self.post_json("/api/check-message", {"message": "hello"})
+        self.assertEqual(url_response.status_code, 200)
+        self.assertEqual(message_response.status_code, 200)
+        self.assertEqual(set(url_response.get_json()), {"score", "level", "reasons", "next_steps"})
+        self.assertEqual(set(message_response.get_json()), {"score", "level", "reasons", "next_steps"})
+
+    def test_existing_endpoints_keep_the_exact_413_error_contract(self):
+        expected = {"error": "Request body is too large. Maximum size is 64 KB."}
+        for path, payload in (
+            ("/api/check-url", {"url": "x" * 70000}),
+            ("/api/check-message", {"message": "x" * 70000}),
+        ):
+            with self.subTest(path=path):
+                response = self.post_json(path, payload)
+                self.assertEqual(response.status_code, 413)
+                self.assertEqual(response.get_json(), expected)
 
     def test_existing_url_and_message_apis_still_work(self):
         self.assertEqual(self.post_json("/api/check-url", {"url": "https://example.com"}).status_code, 200)

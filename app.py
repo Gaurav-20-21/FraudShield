@@ -51,7 +51,7 @@ def get_json_data():
 def get_api_json_data():
     """Read an API JSON object and return errors in the Golden Hour format."""
     if not request.is_json:
-        return None, (jsonify({"success": False, "error": "Content-Type must be application/json."}), 400)
+        return None, (jsonify({"success": False, "error": "Content-Type must be application/json."}), 415)
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return None, (jsonify({"success": False, "error": "Invalid JSON request body."}), 400)
@@ -221,7 +221,14 @@ def download_letter():
 
 @app.errorhandler(413)
 def request_too_large(error):
-    return jsonify({"success": False, "error": "Request body is too large. Maximum size is 64 KB."}), 413
+    message = "Request body is too large. Maximum size is 64 KB."
+    if request.path in {
+        "/api/emergency-response",
+        "/api/generate-letter",
+        "/api/download-letter",
+    }:
+        return api_error(message, 413)
+    return jsonify({"error": message}), 413
 
 
 if __name__ == "__main__":
