@@ -132,6 +132,70 @@ class TestFlaskAPI(unittest.TestCase):
 
         self.assertEqual(response.status_code, 413)
 
+    def test_security_headers_present_on_homepage(self):
+        response = self.client.get("/")
+
+        self.assertEqual(response.status_code, 200)
+
+        expected_headers = {
+            "X-Content-Type-Options": "nosniff",
+            "X-Frame-Options": "DENY",
+            "Referrer-Policy": "strict-origin-when-cross-origin",
+            "Permissions-Policy": (
+                "camera=(), microphone=(), geolocation=()"
+            ),
+            "Content-Security-Policy": (
+                "default-src 'self'; "
+                "script-src 'self'; "
+                "style-src 'self'; "
+                "connect-src 'self'; "
+                "img-src 'self'; "
+                "font-src 'self'; "
+                "object-src 'none'; "
+                "base-uri 'self'; "
+                "frame-ancestors 'none'; "
+                "form-action 'self'"
+            ),
+        }
+
+        for header, expected_value in expected_headers.items():
+            with self.subTest(header=header):
+                self.assertEqual(
+                    response.headers.get(header),
+                    expected_value
+                )
+
+    def test_security_headers_present_on_api_and_static_responses(self):
+        responses = [
+            self.client.get("/static/style.css"),
+            self.client.get("/static/script.js"),
+            self.client.post(
+                "/api/check-url",
+                json={"url": "https://google.com"}
+            ),
+            self.client.post(
+                "/api/check-message",
+                json={"message": "Hello"}
+            ),
+        ]
+
+        for response in responses:
+            with self.subTest(status=response.status_code):
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    response.headers.get("X-Content-Type-Options"),
+                    "nosniff"
+                )
+                self.assertEqual(
+                    response.headers.get("X-Frame-Options"),
+                    "DENY"
+                )
+                self.assertIsNotNone(
+                    response.headers.get("Content-Security-Policy")
+                )
+
+                response.close()
+
 
 if __name__ == "__main__":
     unittest.main()
