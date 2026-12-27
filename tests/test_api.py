@@ -2,7 +2,10 @@
 
 import io
 import logging
+import os
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from pypdf import PdfReader
@@ -143,6 +146,33 @@ class GoldenHourApiTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 400)
                 self.assert_api_error(response)
 
+    def test_letter_generation_unexpected_exception_does_not_leak_to_response_or_logs(self):
+        marker = "SENSITIVE_EXCEPTION_MARKER_12345"
+        log_output = io.StringIO()
+        handler = logging.StreamHandler(log_output)
+        flask_app.app.logger.addHandler(handler)
+        try:
+            with patch.object(
+                flask_app,
+                "generate_complaint_letter",
+                side_effect=RuntimeError(marker),
+            ):
+                response = self.post_json("/api/generate-letter", {"details": self.details})
+        finally:
+            flask_app.app.logger.removeHandler(handler)
+
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(
+            response.get_json(),
+            {
+                "success": False,
+                "error": "Complaint letter generation is temporarily unavailable.",
+            },
+        )
+        self.assertNotIn(marker, response.get_data(as_text=True))
+        self.assertNotIn(marker, log_output.getvalue())
+        self.assertNotIn("Traceback", log_output.getvalue())
+
     def test_pdf_download_headers_signature_and_no_disk_persistence(self):
         with patch.object(flask_app, "generate_pdf_from_text", wraps=flask_app.generate_pdf_from_text) as generate:
             response = self.post_json("/api/download-letter", {"letter_text": "Complaint letter."})
@@ -152,6 +182,39 @@ class GoldenHourApiTests(unittest.TestCase):
             self.assertIn('attachment; filename=fraud-complaint-letter.pdf', response.headers["Content-Disposition"])
             self.assertTrue(response.data.startswith(b"%PDF"))
             self.assertTrue(PdfReader(io.BytesIO(response.data)).pages)
+
+    def test_pdf_download_does_not_create_a_pdf_file(self):
+        with tempfile.TemporaryDirectory(prefix="fraudshield-api-pdf-") as isolated_directory:
+            isolated_path = Path(isolated_directory)
+            previous_directory = Path.cwd()
+            try:
+                os.chdir(isolated_path)
+                pdf_files_before = sorted(
+                    path.relative_to(isolated_path).as_posix()
+                    for path in isolated_path.rglob("*")
+                    if path.is_file() and path.suffix.lower() == ".pdf"
+                )
+                response = self.post_json(
+                    "/api/download-letter",
+                    {"letter_text": "A valid complaint letter for PDF download."},
+                )
+                pdf_files_after = sorted(
+                    path.relative_to(isolated_path).as_posix()
+                    for path in isolated_path.rglob("*")
+                    if path.is_file() and path.suffix.lower() == ".pdf"
+                )
+            finally:
+                os.chdir(previous_directory)
+
+        self.assertEqual(pdf_files_after, pdf_files_before)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.mimetype, "application/pdf")
+        self.assertIn(
+            "attachment; filename=fraud-complaint-letter.pdf",
+            response.headers["Content-Disposition"],
+        )
+        self.assertTrue(response.data.startswith(b"%PDF"))
+        self.assertTrue(PdfReader(io.BytesIO(response.data)).pages)
 
     def test_pdf_download_rejects_empty_missing_and_credential_content(self):
         for payload in ({}, {"letter_text": " "}, {"letter_text": "PIN: 1234"}):
