@@ -28,6 +28,82 @@ OFFICIAL_BRAND_DOMAINS = {
 }
 
 
+def normalize_browser_ipv4(hostname):
+    """
+    Normalize browser-compatible IPv4 representations.
+
+    Supports decimal, hexadecimal, octal, and abbreviated forms.
+    Returns canonical IPv4 text, or None for ordinary domain names.
+    Raises ValueError for invalid numeric IPv4 representations.
+    """
+    parts = hostname.lower().split(".")
+
+    if parts[-1] == "":
+        parts.pop()
+
+    if not parts:
+        return None
+
+    def parse_number(part):
+        if not part:
+            raise ValueError("Invalid IPv4 address.")
+
+        if part.startswith("0x"):
+            digits = part[2:]
+            base = 16
+        elif len(part) >= 2 and part.startswith("0"):
+            digits = part[1:]
+            base = 8
+        else:
+            digits = part
+            base = 10
+
+        if not digits:
+            return 0
+
+        valid_digits = {
+            8: r"[0-7]+",
+            10: r"[0-9]+",
+            16: r"[0-9a-f]+",
+        }
+
+        if not re.fullmatch(valid_digits[base], digits):
+            raise ValueError("Invalid IPv4 address.")
+
+        return int(digits, base)
+
+    # A hostname ending in a non-numeric label is an ordinary domain.
+    # Browser IPv4 parsing only applies when the final label is numeric.
+    last = parts[-1]
+
+    try:
+        parse_number(last)
+        ends_in_number = True
+    except ValueError:
+        ends_in_number = bool(re.fullmatch(r"[0-9]+", last))
+
+    if not ends_in_number:
+        return None
+
+    if len(parts) > 4:
+        raise ValueError("Invalid IPv4 address.")
+
+    numbers = [parse_number(part) for part in parts]
+
+    if any(number > 255 for number in numbers[:-1]):
+        raise ValueError("Invalid IPv4 address.")
+
+    if numbers[-1] >= 256 ** (5 - len(numbers)):
+        raise ValueError("Invalid IPv4 address.")
+
+    address = numbers[-1]
+
+    for index, number in enumerate(numbers[:-1]):
+        address += number * (256 ** (3 - index))
+
+    return str(ipaddress.IPv4Address(address))
+
+
 def normalize_brand_lookalike(label):
     """
     Normalize a few common character substitutions
@@ -138,6 +214,12 @@ def analyze_url(url):
 
         if not hostname or len(hostname) > 253:
             raise ValueError("Invalid domain name.")
+
+        # Normalize browser-compatible IPv4 representations.
+        browser_ipv4 = normalize_browser_ipv4(hostname)
+
+        if browser_ipv4 is not None:
+            hostname = browser_ipv4
 
         # Check whether the hostname is an IP address.
         try:
