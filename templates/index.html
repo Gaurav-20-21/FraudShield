@@ -42,14 +42,62 @@
 
     <section id="emergency" class="card">
       <h2>Already Faced Fraud? Act Fast</h2>
-      <p class="subtitle">Follow these immediate steps to protect your account and preserve evidence:</p>
-      <ol class="steps">
-        <li>Block cards/UPI and contact your bank's official helpline immediately.</li>
-        <li>Take screenshots and save transaction IDs, phone numbers, and URLs.</li>
-        <li>Report promptly through official cybercrime reporting channels—avoid "recovery agents."</li>
-      </ol>
+      <p class="subtitle">If you've already sent money or shared sensitive details, act fast to protect your account.</p>
+      <div class="actions" style="margin-bottom: 14px;">
+        <button id="toggle-emergency-btn" type="button" class="btn-primary">Yes, I've faced fraud — show steps</button>
+      </div>
+      <div id="emergency-details" hidden>
+        <ol class="steps">
+          <li>Block cards/UPI and contact your bank's official helpline immediately.</li>
+          <li>Take screenshots and save transaction IDs, phone numbers, and URLs.</li>
+          <li>Report promptly through official cybercrime reporting channels—avoid "recovery agents."</li>
+        </ol>
+        <hr style="margin: 20px 0; border: none; border-top: 1px solid #334155;" />
+
+        <h3>Golden Hour Action Tracker</h3>
+        <p class="subtitle">Check off each step as you complete it. Your progress is saved automatically on this device.</p>
+
+        <div id="tracker-progress" class="note" style="margin-bottom: 12px;">0 of 5 steps completed</div>
+
+        <ul id="response-tracker" style="list-style: none; padding: 0; margin: 0; display: grid; gap: 10px;">
+          <li>
+            <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer;">
+              <input type="checkbox" data-step="block-payment" />
+              <span>Freeze cards / UPI / bank account via your bank's official app or helpline</span>
+            </label>
+          </li>
+          <li>
+            <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer;">
+              <input type="checkbox" data-step="call-1930" />
+              <span>Call the National Cybercrime Helpline at <strong>1930</strong></span>
+            </label>
+          </li>
+          <li>
+            <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer;">
+              <input type="checkbox" data-step="file-portal" />
+              <span>File a complaint on <strong>cybercrime.gov.in</strong></span>
+            </label>
+          </li>
+          <li>
+            <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer;">
+              <input type="checkbox" data-step="save-evidence" />
+              <span>Save screenshots, UTR/transaction ID, phone numbers, and suspicious URLs</span>
+            </label>
+          </li>
+          <li>
+            <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer;">
+              <input type="checkbox" data-step="bank-letter" />
+              <span>Submit a written fraud complaint to your bank branch / nodal officer</span>
+            </label>
+          </li>
+        </ul>
+
+        <div class="actions" style="margin-top: 14px;">
+          <button id="reset-tracker-btn" type="button" class="btn-secondary">Reset Tracker</button>
+        </div>
+      </div>
     </section>
   </div>
-<script src="{{ url_for('static', filename='script.js') }}"></script>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 </html>

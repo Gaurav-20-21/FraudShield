@@ -477,3 +477,93 @@ function clearInputs() {
 
 checkBtn.addEventListener("click", analyzeInputs);
 clearBtn.addEventListener("click", clearInputs);
+const TRACKER_STORAGE_KEY = "fraudshield_golden_hour_tracker_v1";
+
+function initResponseTracker() {
+  const tracker = document.getElementById("response-tracker");
+  const progressEl = document.getElementById("tracker-progress");
+  const resetBtn = document.getElementById("reset-tracker-btn");
+  if (!tracker) return;
+
+  const checkboxes = Array.from(
+    tracker.querySelectorAll('input[type="checkbox"][data-step]')
+  );
+
+  function readState() {
+    try {
+      return JSON.parse(localStorage.getItem(TRACKER_STORAGE_KEY)) || {};
+    } catch {
+      return {};
+    }
+  }
+
+  function writeState(state) {
+    try {
+      localStorage.setItem(TRACKER_STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Ignore storage quota/privacy-mode errors
+    }
+  }
+
+  function updateProgress() {
+    const checkedCount = checkboxes.filter((cb) => cb.checked).length;
+    if (progressEl) {
+      progressEl.textContent = `${checkedCount} of ${checkboxes.length} steps completed`;
+    }
+  }
+
+  const saved = readState();
+  checkboxes.forEach((cb) => {
+    cb.checked = Boolean(saved[cb.dataset.step]);
+    cb.addEventListener("change", () => {
+      const next = readState();
+      next[cb.dataset.step] = cb.checked;
+      writeState(next);
+      updateProgress();
+    });
+  });
+
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      checkboxes.forEach((cb) => {
+        cb.checked = false;
+      });
+      try {
+        localStorage.removeItem(TRACKER_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+      updateProgress();
+    });
+  }
+
+  updateProgress();
+}
+
+function initEmergencyToggle() {
+  const toggleBtn = document.getElementById("toggle-emergency-btn");
+  const details = document.getElementById("emergency-details");
+  if (!toggleBtn || !details) return;
+
+  toggleBtn.addEventListener("click", () => {
+    const isHidden = details.hasAttribute("hidden");
+    if (isHidden) {
+      details.removeAttribute("hidden");
+      toggleBtn.textContent = "Hide emergency steps";
+    } else {
+      details.setAttribute("hidden", "");
+      toggleBtn.textContent = "Yes, I've faced fraud — show steps";
+    }
+  });
+}
+
+function initGoldenHourUI() {
+  initResponseTracker();
+  initEmergencyToggle();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initGoldenHourUI);
+} else {
+  initGoldenHourUI();
+}
