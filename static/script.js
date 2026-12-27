@@ -76,19 +76,20 @@ function normalizeUrlForMatch(rawUrl) {
   try {
     const parsed = new URL(candidate);
     const protocol = parsed.protocol.toLowerCase();
-    const username = decodeURIComponent(parsed.username || "");
-    const password = decodeURIComponent(parsed.password || "");
-    const authPart = username || password ? `${username}:${password}@` : "";
-
     const host = parsed.hostname.toLowerCase();
     const portPart = parsed.port ? `:${parsed.port}` : "";
     const path = parsed.pathname.replace(/\/+$/, "");
     const queryPart = parsed.search || "";
     const hashPart = parsed.hash || "";
 
-    return `${protocol}//${authPart}${host}${portPart}${path}${queryPart}${hashPart}`;
+    return `${protocol}//${host}${portPart}${path}${queryPart}${hashPart}`;
   } catch {
-    return trimmed.replace(/\/+$/, "");
+    const sanitized = trimmed.replace(
+      /^(([a-z][a-z0-9+.-]*:\/\/)?)[^/?#]*@/i,
+      "$1"
+    );
+
+    return sanitized.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   }
 }
 
