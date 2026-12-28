@@ -172,6 +172,10 @@ def analyze_url(url):
     if re.search(r"[\s\\\x00-\x1f\x7f]", url):
         raise ValueError("URL contains invalid whitespace or characters.")
 
+    # Reject scheme-only input instead of treating it as a domain.
+    if url.lower() in ("http", "https"):
+        raise ValueError("Please enter a complete HTTP or HTTPS URL.")
+
     # Reject malformed or unsupported explicit schemes.
     if (
         re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", url)

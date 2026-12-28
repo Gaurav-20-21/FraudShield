@@ -99,6 +99,21 @@ class TestBrowserIPv4URLAnalysis(unittest.TestCase):
             result["reasons"],
         )
 
+    def test_incomplete_urls_are_rejected(self):
+        invalid_urls = [
+            "http",
+            "https",
+            "http:",
+            "https:",
+            "http://",
+            "https://",
+        ]
+
+        for url in invalid_urls:
+            with self.subTest(url=url):
+                with self.assertRaises(ValueError):
+                    analyze_url(url)
+
     def test_genuine_domain_is_not_misclassified(self):
         result = analyze_url("https://google.com")
 
