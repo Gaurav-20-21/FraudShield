@@ -351,18 +351,18 @@ async function analyzeInputs() {
     const reasons = uniqueList(successes.flatMap((item) => item.reasons));
     const seenSteps = new Set();
     const next_steps = successes
-  .flatMap((item) => item.next_steps)
-  .filter((step) => {
-    const key = String(step || "")
-      .toLowerCase()
-      .replace(/\bplease\b/g, " ")
-      .replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-    if (!key || seenSteps.has(key)) return false;
-    seenSteps.add(key);
-    return true;
-  });
+      .flatMap((item) => item.next_steps)
+      .filter((step) => {
+        const key = String(step || "")
+          .toLowerCase()
+          .replace(/\bplease\b/g, " ")
+          .replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (!key || seenSteps.has(key)) return false;
+        seenSteps.add(key);
+        return true;
+      });
 
     const level = levelText.toLowerCase();
     const partialTag = failures.length > 0 ? " • Partial" : "";
@@ -477,6 +477,7 @@ function clearInputs() {
 
 checkBtn.addEventListener("click", analyzeInputs);
 clearBtn.addEventListener("click", clearInputs);
+
 const TRACKER_STORAGE_KEY = "fraudshield_golden_hour_tracker_v1";
 
 function initResponseTracker() {
@@ -557,9 +558,378 @@ function initEmergencyToggle() {
   });
 }
 
+async function postJsonRaw(url, payload) {
+  let response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new Error("Could not reach backend. Make sure app.py is running.");
+  }
+
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error(
+      response.ok
+        ? "Received invalid JSON from server."
+        : `Server returned an invalid response (HTTP ${response.status}).`
+    );
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      data?.error || data?.message || `Request failed (HTTP ${response.status}).`
+    );
+  }
+
+  return data;
+}
+
+function mapFraudTypeFromMode(mode) {
+  switch (mode) {
+    case "UPI":
+    case "UPI / Instant Transfer":
+      return "upi_fraud";
+    case "Debit Card":
+    case "Credit Card":
+      return "card_fraud";
+    case "Net Banking":
+      return "net_banking_fraud";
+    case "Wallet":
+      return "wallet_fraud";
+    default:
+      return "financial_fraud";
+  }
+}
+
+function normalizeTime24h(rawTime) {
+  const trimmed = (rawTime || "").trim();
+  if (/^\d{2}:\d{2}(:\d{2})?$/.test(trimmed)) {
+    return trimmed.slice(0, 5);
+  }
+  const match = trimmed.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (!match) return trimmed;
+  let hours = Number(match[1]);
+  const minutes = match[2];
+  const period = match[3].toUpperCase();
+  if (period === "PM" && hours < 12) hours += 12;
+  if (period === "AM" && hours === 12) hours = 0;
+  return `${String(hours).padStart(2, "0")}:${minutes}`;
+}
+
+function resolveFraudTypePayload(frontendCategoryId, paymentMode) {
+  const mode = (paymentMode || "").trim().toLowerCase();
+
+  switch (frontendCategoryId) {
+    // Existing confirmed canonical values (unchanged)
+    case "phishing":
+    case "social engineering":
+    case "impersonation":
+    case "account takeover":
+    case "malware":
+    case "remote access scam":
+    case "unauthorized transaction":
+    case "card fraud":
+    case "UPI fraud":
+      return {
+        frontend_fraud_category: frontendCategoryId,
+        fraud_type: frontendCategoryId,
+      };
+
+    // 4. QR Code and Payment Request Scams
+    case "qr_payment_scam":
+      return {
+        frontend_fraud_category: frontendCategoryId,
+        fraud_type: mode === "upi" ? "upi_fraud" : null, // Other modes pending validation
+      };
+
+    // 5. SIM Swapping (account compromise -> account_takeover; SIM-only -> no exact mapping)
+    case "sim_swapping_account_compromise":
+      return {
+        frontend_fraud_category: frontendCategoryId,
+        fraud_type: "account_takeover",
+      };
+    case "sim_swapping_only":
+      return {
+        frontend_fraud_category: frontendCategoryId,
+        fraud_type: null,
+        requires_telecom_guidance: true,
+      };
+
+    // 3 & 6. Unresolved / Pending validation — do not hardcode
+    case "loan_app_fraud":
+    case "digital_arrest":
+    case "online_shopping":
+      return {
+        frontend_fraud_category: frontendCategoryId,
+        fraud_type: null,
+      };
+
+    default:
+      return {
+        frontend_fraud_category: frontendCategoryId,
+        fraud_type: null,
+      };
+  }
+}
+function getEmergencyPayload() {
+  const frontendCategoryId = document.getElementById("fraud-type")?.value || "";
+  const paymentMode = document.getElementById("payment-mode")?.value || "";
+  const resolved = resolveFraudTypePayload(frontendCategoryId, paymentMode);
+
+  const payload = {
+    frontend_fraud_category: resolved.frontend_fraud_category,
+    payment_mode: paymentMode,
+    transaction_date: document.getElementById("transaction-date")?.value || "",
+    transaction_time: document.getElementById("transaction-time")?.value || "",
+  };
+
+  if (resolved.fraud_type) {
+    payload.fraud_type = resolved.fraud_type;
+  }
+
+  return payload;
+}
+
+function getLetterPayload() {
+  const rawAmount = document.getElementById("amount-lost")?.value.trim() || "";
+  const parsedAmount = Number(rawAmount);
+
+  return {
+    details: {
+      customer_name: document.getElementById("customer-name")?.value.trim() || document.getElementById("victim-name")?.value.trim() || "",
+      bank_name: document.getElementById("bank-name")?.value.trim() || "",
+      masked_account: document.getElementById("masked-account")?.value.trim() || document.getElementById("account-number")?.value.trim() || "",
+      transaction_date: document.getElementById("transaction-date")?.value || "",
+      amount: rawAmount !== "" && Number.isFinite(parsedAmount) ? parsedAmount : rawAmount,
+      utr_id: document.getElementById("txn-id")?.value.trim() || "",
+      incident_summary: document.getElementById("incident-summary")?.value.trim() || "",
+    },
+  };
+}
+
+function initEmergencyPlanForm() {
+  const btn = document.getElementById("get-plan-btn");
+  const resultEl = document.getElementById("emergency-plan-result");
+  if (!btn || !resultEl) return;
+
+  btn.addEventListener("click", async () => {
+    resultEl.removeAttribute("hidden");
+    resultEl.textContent = "Generating your emergency action plan...";
+    btn.disabled = true;
+
+    try {
+      const emergencyPayload = getEmergencyPayload();
+      if (!emergencyPayload.fraud_type) {
+        resultEl.textContent =
+          "This fraud category is pending backend mapping validation. No emergency guidance was invented.";
+        return;
+      }
+
+      const res = await postJsonRaw(
+        "/api/emergency-response",
+        emergencyPayload
+      );
+      const payload = res?.data || res || {};
+      resultEl.textContent = "";
+
+      const steps =
+        payload.actions ||
+        payload.steps ||
+        payload.next_steps ||
+        payload.plan ||
+        [];
+      const listItems = Array.isArray(steps)
+        ? steps.map((s) =>
+            typeof s === "string"
+              ? s
+              : s?.title || s?.step || JSON.stringify(s)
+          )
+        : [String(steps)];
+
+      const box = buildSection(
+        "🚨 Prioritized Golden Hour Steps:",
+        "rgba(56, 189, 248, 0.08)",
+        "#38bdf8",
+        listItems,
+        "Call 1930 immediately and contact your bank's official helpline."
+      );
+      resultEl.appendChild(box);
+
+      const guidance = payload.reporting_guidance || {};
+      const metaParts = [
+        guidance.warning,
+        guidance.helpline ? `Helpline: ${guidance.helpline}` : "",
+        guidance.portal ? `Portal: ${guidance.portal}` : "",
+      ].filter(Boolean);
+
+      if (metaParts.length) {
+        const meta = document.createElement("p");
+        meta.style.cssText =
+          "margin: 6px 2px 0; font-size: 13px; color: #cbd5e1;";
+        meta.textContent = metaParts.join(" • ");
+        resultEl.appendChild(meta);
+        const deadlines = payload.reporting_deadlines;
+      if (deadlines && (Array.isArray(deadlines) ? deadlines.length : Object.keys(deadlines).length)) {
+        const deadlineItems = Array.isArray(deadlines)
+          ? deadlines.map((d) => (typeof d === "string" ? d : JSON.stringify(d)))
+          : Object.entries(deadlines).map(([k, v]) => `${k}: ${v}`);
+        resultEl.appendChild(
+          buildSection(
+            "⏱️ Reporting Deadlines:",
+            "rgba(245, 158, 11, 0.08)",
+            "#f59e0b",
+            deadlineItems,
+            "Report immediately to your bank and 1930."
+          )
+        );
+      }
+
+      const checklist = payload.evidence_checklist;
+      if (Array.isArray(checklist) && checklist.length) {
+        resultEl.appendChild(
+          buildSection(
+            "📋 Evidence Checklist:",
+            "rgba(34, 197, 94, 0.08)",
+            "#22c55e",
+            checklist.map((item) => (typeof item === "string" ? item : item?.item || JSON.stringify(item))),
+            "Save screenshots, SMS alerts, and transaction IDs."
+          )
+        );
+      }
+      }
+    } catch (err) {
+      resultEl.textContent =
+        err?.message || "Failed to generate emergency plan.";
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+function initLetterGenerator() {
+  const previewEl = document.getElementById("letter-preview");
+  const statusEl = document.getElementById("letter-status");
+  const previewBtn = document.getElementById("generate-letter-btn");
+  const downloadBtn = document.getElementById("download-letter-btn");
+  if (!previewEl || !statusEl) return;
+
+  function showStatus(msg) {
+    statusEl.removeAttribute("hidden");
+    statusEl.textContent = msg;
+  }
+
+  function extractLetterText(res) {
+    return (
+      res?.data?.letter_text ||
+      res?.letter_text ||
+      res?.letter ||
+      res?.content ||
+      res?.text ||
+      ""
+    );
+  }
+
+  function getPreviewText() {
+    return "value" in previewEl
+      ? previewEl.value
+      : previewEl.textContent;
+  }
+
+  function setPreviewText(text) {
+    if ("value" in previewEl) {
+      previewEl.value = text;
+    } else {
+      previewEl.textContent = text;
+    }
+    previewEl.style.display = "block";
+  }
+
+  if (previewBtn) {
+    previewBtn.addEventListener("click", async () => {
+      showStatus("Generating letter preview...");
+      previewBtn.disabled = true;
+
+      try {
+        const res = await postJsonRaw(
+          "/api/generate-letter",
+          getLetterPayload()
+        );
+        const letterText = extractLetterText(res) || JSON.stringify(res, null, 2);
+        setPreviewText(letterText);
+        showStatus("Letter preview ready. You can edit it above before downloading.");
+      } catch (err) {
+        showStatus(err?.message || "Failed to generate letter preview.");
+      } finally {
+        previewBtn.disabled = false;
+      }
+    });
+  }
+
+  if (downloadBtn) {
+    downloadBtn.addEventListener("click", async () => {
+      showStatus("Preparing PDF download...");
+      downloadBtn.disabled = true;
+
+      try {
+        let letterText = getPreviewText().trim();
+        if (!letterText) {
+          const genRes = await postJsonRaw(
+            "/api/generate-letter",
+            getLetterPayload()
+          );
+          letterText = extractLetterText(genRes);
+          if (letterText) {
+            setPreviewText(letterText);
+          }
+        }
+
+        const response = await fetch("/api/download-letter", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ letter_text: letterText }),
+        });
+
+        if (!response.ok) {
+          let errMsg = `PDF download failed (HTTP ${response.status}).`;
+          try {
+            const errData = await response.json();
+            errMsg = errData?.error || errData?.message || errMsg;
+          } catch {
+            // Keep default message
+          }
+          throw new Error(errMsg);
+        }
+
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "fraud-complaint-letter.pdf";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showStatus("PDF downloaded successfully.");
+      } catch (err) {
+        showStatus(err?.message || "Failed to download PDF.");
+      } finally {
+        downloadBtn.disabled = false;
+      }
+    });
+  }
+}
+
 function initGoldenHourUI() {
   initResponseTracker();
   initEmergencyToggle();
+  initEmergencyPlanForm();
+  initLetterGenerator();
 }
 
 if (document.readyState === "loading") {
