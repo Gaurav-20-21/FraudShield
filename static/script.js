@@ -677,6 +677,27 @@ function resolveFraudTypePayload(frontendCategoryId, paymentMode) {
       };
   }
 }
+function getEmergencyResolution() {
+  const frontendCategoryId = document.getElementById("fraud-type")?.value || "";
+  const paymentMode = document.getElementById("payment-mode")?.value || "";
+  return resolveFraudTypePayload(frontendCategoryId, paymentMode);
+}
+
+function renderTelecomGuidance(targetEl, frontendCategoryId) {
+  if (!targetEl) return;
+  targetEl.innerHTML = `
+    <div class="guidance-box telecom-guidance">
+      <h4>SIM Swap / Telecom Guidance</h4>
+      <p><strong>Status:</strong> Telecom-only handling required for <code>${frontendCategoryId}</code>. No unsupported fraud type was sent to the backend.</p>
+      <ol>
+        <li>Call your telecom operator immediately to block/reverse the SIM swap or MNP request.</li>
+        <li>Request temporary call, SMS, and OTP barring if your number is compromised.</li>
+        <li>Log out of email, banking, and UPI sessions from other devices and alert your bank.</li>
+      </ol>
+      <p class="disclaimer">RBI/bank refund or compensation is not guaranteed and depends on official bank &amp; RBI review.</p>
+    </div>
+  `;
+}
 function getEmergencyPayload() {
   const frontendCategoryId = document.getElementById("fraud-type")?.value || "";
   const paymentMode = document.getElementById("payment-mode")?.value || "";
@@ -725,6 +746,12 @@ function initEmergencyPlanForm() {
 
     try {
       const emergencyPayload = getEmergencyPayload();
+      const resolution = getEmergencyResolution();
+      if (resolution.requires_telecom_guidance) {
+      renderTelecomGuidance(resultEl, resolution.frontend_fraud_category);
+      btn.disabled = false;
+      return;
+      }
       if (!emergencyPayload.fraud_type) {
         resultEl.textContent =
           "This fraud category is pending backend mapping validation. No emergency guidance was invented.";
@@ -791,18 +818,54 @@ function initEmergencyPlanForm() {
       }
 
       const checklist = payload.evidence_checklist;
-      if (Array.isArray(checklist) && checklist.length) {
-        resultEl.appendChild(
-          buildSection(
-            "📋 Evidence Checklist:",
-            "rgba(34, 197, 94, 0.08)",
-            "#22c55e",
-            checklist.map((item) => (typeof item === "string" ? item : item?.item || JSON.stringify(item))),
-            "Save screenshots, SMS alerts, and transaction IDs."
-          )
-        );
+const checklistItems = Array.isArray(checklist?.items)
+  ? checklist.items
+  : Array.isArray(checklist)
+    ? checklist
+    : [];
+
+if (checklistItems.length) {
+  const checklistLabels = checklistItems.map((item) => {
+    if (typeof item === "string") return item;
+    const base = item?.label || item?.item || JSON.stringify(item);
+    return item?.required ? `${base} (Required)` : base;
+  });
+  resultEl.appendChild(
+    buildSection(
+      "📋 Evidence Checklist:",
+      "rgba(34, 197, 94, 0.08)",
+      "#22c55e",
+      checklistLabels,
+      checklist?.description || "Save screenshots, SMS alerts, and transaction IDs."
+    )
+  );
+}
       }
-      }
+      const rbi = guidance?.rbi_guidance;
+if (rbi && typeof rbi === "object") {
+  const conditionsText =
+    Array.isArray(rbi.conditions) && rbi.conditions.length
+      ? rbi.conditions.join("; ")
+      : "None specified";
+
+  const rbiLines = [
+    `Regime: ${rbi.regime || "Not specified"}`,
+    `Message: ${rbi.message || "No additional RBI guidance note provided."}`,
+    `Applicable direction: ${rbi.applicable_direction || "Pending official RBI Direction / bank review"}`,
+    `Conditions: ${conditionsText}`,
+    `Compensation: ${rbi.compensation || "Subject to bank & RBI assessment (not guaranteed)"}`
+  ];
+
+  resultEl.appendChild(
+    buildSection(
+      "🏦 RBI Guidance (Non-Binding Summary):",
+      "rgba(148, 163, 184, 0.12)",
+      "#94a3b8",
+      rbiLines,
+      guidance?.warning || "Subject to bank and RBI verification; refund or compensation is not guaranteed."
+    )
+  );
+}
     } catch (err) {
       resultEl.textContent =
         err?.message || "Failed to generate emergency plan.";
