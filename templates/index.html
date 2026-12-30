@@ -42,14 +42,159 @@
 
     <section id="emergency" class="card">
       <h2>Already Faced Fraud? Act Fast</h2>
-      <p class="subtitle">Follow these immediate steps to protect your account and preserve evidence:</p>
-      <ol class="steps">
-        <li>Block cards/UPI and contact your bank's official helpline immediately.</li>
-        <li>Take screenshots and save transaction IDs, phone numbers, and URLs.</li>
-        <li>Report promptly through official cybercrime reporting channels—avoid "recovery agents."</li>
-      </ol>
+      <p class="subtitle">If you've already sent money or shared sensitive details, act fast to protect your account.</p>
+      <div class="actions" style="margin-bottom: 14px;">
+        <button id="toggle-emergency-btn" type="button" class="btn-primary">Yes, I've faced fraud — show steps</button>
+      </div>
+      <div id="emergency-details" hidden>
+        <ol class="steps">
+          <li>Block cards/UPI and contact your bank's official helpline immediately.</li>
+          <li>Take screenshots and save transaction IDs, phone numbers, and URLs.</li>
+          <li>Report promptly through official cybercrime reporting channels—avoid "recovery agents."</li>
+        </ol>
+        <hr style="margin: 20px 0; border: none; border-top: 1px solid #334155;" />
+
+        <h3>Golden Hour Action Tracker</h3>
+        <p class="subtitle">Check off each step as you complete it. Your progress is saved automatically on this device.</p>
+
+        <div id="tracker-progress" class="note" style="margin-bottom: 12px;">0 of 5 steps completed</div>
+
+        <ul id="response-tracker" style="list-style: none; padding: 0; margin: 0; display: grid; gap: 10px;">
+          <li>
+            <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer;">
+              <input type="checkbox" data-step="block-payment" />
+              <span>Freeze cards / UPI / bank account via your bank's official app or helpline</span>
+            </label>
+          </li>
+          <li>
+            <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer;">
+              <input type="checkbox" data-step="call-1930" />
+              <span>Call the National Cybercrime Helpline at <strong>1930</strong></span>
+            </label>
+          </li>
+          <li>
+            <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer;">
+              <input type="checkbox" data-step="file-portal" />
+              <span>File a complaint on <strong>cybercrime.gov.in</strong></span>
+            </label>
+          </li>
+          <li>
+            <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer;">
+              <input type="checkbox" data-step="save-evidence" />
+              <span>Save screenshots, UTR/transaction ID, phone numbers, and suspicious URLs</span>
+            </label>
+          </li>
+          <li>
+            <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer;">
+              <input type="checkbox" data-step="bank-letter" />
+              <span>Submit a written fraud complaint to your bank branch / nodal officer</span>
+            </label>
+          </li>
+        </ul>
+
+        <div class="actions" style="margin-top: 14px;">
+          <button id="reset-tracker-btn" type="button" class="btn-secondary">Reset Tracker</button>
+        </div>
+
+        <!-- START: Golden Hour API sections -->
+        <hr style="margin: 24px 0; border: none; border-top: 1px solid #334155;" />
+
+        <h3>Golden Hour Plan &amp; Bank Complaint Letter</h3>
+        <p class="subtitle">Enter your incident and contact details once to generate your action plan, preview the complaint letter, or download the PDF.</p>
+
+        <form id="golden-hour-form" style="display: grid; gap: 12px;">
+          <div>
+        <label for="fraud-type">Fraud Type</label>
+        <select id="fraud-type" name="fraud_type" required>
+          <option value="phishing">Phishing</option>
+          <option value="social engineering">Social engineering</option>
+          <option value="impersonation">Impersonation</option>
+          <option value="account takeover">Account takeover</option>
+          <option value="malware">Malware</option>
+          <option value="remote access scam">Remote access scam</option>
+          <option value="unauthorized transaction">Unauthorized transaction</option>
+          <option value="card fraud">Card fraud</option>
+          <option value="UPI fraud" selected>UPI fraud</option>
+          <option value="sim_swapping_only">SIM Swapping Only (Telecom guidance)</option>
+          <option value="loan_app_fraud">Loan App Fraud (Pending validation)</option>
+          <option value="digital_arrest">Digital Arrest Scam (Pending validation)</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="payment-mode">Payment Mode</label>
+        <select id="payment-mode" name="payment_mode" required>
+          <option value="UPI" selected>UPI</option>
+          <option value="debit card">Debit card</option>
+          <option value="credit card">Credit card</option>
+          <option value="net banking">Net banking</option>
+          <option value="mobile wallet">Mobile wallet</option>
+          <option value="bank transfer">Bank transfer</option>
+          <option value="NEFT">NEFT</option>
+          <option value="RTGS">RTGS</option>
+          <option value="IMPS">IMPS</option>
+        </select>
+          </div>
+
+          <div>
+            <label for="amount-lost">Amount Lost (INR)</label>
+            <input id="amount-lost" name="amount_lost" type="number" min="0" step="1" placeholder="e.g., 2000" required />
+          </div>
+
+          <div>
+            <label for="bank-name">Bank / Wallet Name</label>
+            <input id="bank-name" name="bank_name" type="text" placeholder="e.g., SBI, HDFC, PhonePe" required />
+          </div>
+
+          <div>
+            <label for="txn-id">UTR / Transaction ID</label>
+            <input id="txn-id" name="transaction_id" type="text" placeholder="e.g., 1234567890" required />
+          </div>
+
+          <div>
+            <label for="transaction-date">Transaction Date</label>
+            <input id="transaction-date" name="transaction_date" type="date" required />
+          </div>
+
+          <div>
+            <label for="transaction-time">Transaction Time</label>
+            <input id="transaction-time" name="transaction_time" type="time" required />
+          </div>
+
+          <div>
+            <label for="victim-name">Your Full Name</label>
+            <input id="victim-name" name="name" type="text" placeholder="Your full name" required />
+          </div>
+
+          <div>
+            <label for="victim-phone">Phone Number</label>
+            <input id="victim-phone" name="phone" type="tel" placeholder="e.g., 9876543210" required />
+          </div>
+
+          <div>
+            <label for="account-number">Account / Card Last 4 Digits</label>
+            <input id="account-number" name="account_number" type="text" placeholder="e.g., 1234" required />
+          </div>
+
+          <div>
+            <label for="incident-summary">Brief Description of What Happened</label>
+            <textarea id="incident-summary" name="description" placeholder="Describe how the transaction or fraud happened..." required></textarea>
+          </div>
+
+          <div class="actions">
+            <button id="get-plan-btn" type="button" class="btn-primary">Generate Action Plan</button>
+            <button id="generate-letter-btn" type="button" class="btn-secondary">Preview Letter</button>
+            <button id="download-letter-btn" type="button" class="btn-secondary">Download PDF</button>
+          </div>
+        </form>
+
+        <div id="emergency-plan-result" class="note" style="margin-top: 14px;" hidden></div>
+        <textarea id="letter-preview" rows="12" style="width: 100%; margin-top: 14px; display: none;" placeholder="Generated complaint letter will appear here..."></textarea>
+        <p id="letter-status" class="note" style="margin-top: 8px;" hidden></p>
+        <!-- END: Golden Hour API sections -->
+      </div>
     </section>
   </div>
-<script src="{{ url_for('static', filename='script.js') }}"></script>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 </html>
