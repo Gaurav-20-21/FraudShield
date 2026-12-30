@@ -506,6 +506,38 @@ function initResponseTracker() {
     }
   }
 
+  function formatTimestamp(isoString) {
+    if (!isoString) return "";
+    const parsed = new Date(isoString);
+    return Number.isNaN(parsed.getTime()) ? isoString : parsed.toLocaleString();
+  }
+
+  function getOrCreateStampEl(cb) {
+    const step = cb.dataset.step;
+    const container = cb.closest("label") || cb.parentElement;
+    if (!container) return null;
+    let stampEl = container.querySelector(`[data-tracker-timestamp="${step}"]`);
+    if (!stampEl) {
+      stampEl = document.createElement("span");
+      stampEl.dataset.trackerTimestamp = step;
+      stampEl.style.cssText = "margin-left: 8px; font-size: 12px; color: #94a3b8;";
+      container.appendChild(stampEl);
+    }
+    return stampEl;
+  }
+
+  function renderStamp(cb, isoTimestamp) {
+    const stampEl = getOrCreateStampEl(cb);
+    if (!stampEl) return;
+    if (cb.checked && isoTimestamp) {
+      stampEl.textContent = `Completed: ${formatTimestamp(isoTimestamp)}`;
+      stampEl.title = isoTimestamp;
+    } else {
+      stampEl.textContent = "";
+      stampEl.removeAttribute("title");
+    }
+  }
+
   function updateProgress() {
     const checkedCount = checkboxes.filter((cb) => cb.checked).length;
     if (progressEl) {
@@ -515,10 +547,26 @@ function initResponseTracker() {
 
   const saved = readState();
   checkboxes.forEach((cb) => {
-    cb.checked = Boolean(saved[cb.dataset.step]);
+    const entry = saved[cb.dataset.step];
+    const isoTimestamp =
+      typeof entry === "string"
+        ? entry
+        : entry && typeof entry === "object" && entry.completedAt
+          ? entry.completedAt
+          : "";
+    cb.checked = Boolean(isoTimestamp || entry === true);
+    renderStamp(cb, isoTimestamp);
+
     cb.addEventListener("change", () => {
       const next = readState();
-      next[cb.dataset.step] = cb.checked;
+      if (cb.checked) {
+        const nowIso = new Date().toISOString();
+        next[cb.dataset.step] = nowIso;
+        renderStamp(cb, nowIso);
+      } else {
+        delete next[cb.dataset.step];
+        renderStamp(cb, "");
+      }
       writeState(next);
       updateProgress();
     });
@@ -528,6 +576,7 @@ function initResponseTracker() {
     resetBtn.addEventListener("click", () => {
       checkboxes.forEach((cb) => {
         cb.checked = false;
+        renderStamp(cb, "");
       });
       try {
         localStorage.removeItem(TRACKER_STORAGE_KEY);
@@ -645,14 +694,14 @@ function resolveFraudTypePayload(frontendCategoryId, paymentMode) {
     case "qr_payment_scam":
       return {
         frontend_fraud_category: frontendCategoryId,
-        fraud_type: mode === "upi" ? "upi_fraud" : null, // Other modes pending validation
+        fraud_type: mode === "upi" ? "UPI fraud" : null, // Other modes pending validation
       };
 
-    // 5. SIM Swapping (account compromise -> account_takeover; SIM-only -> no exact mapping)
+    // 5. SIM Swapping (account compromise -> account takeover; SIM-only -> no exact mapping)
     case "sim_swapping_account_compromise":
       return {
         frontend_fraud_category: frontendCategoryId,
-        fraud_type: "account_takeover",
+        fraud_type: "account takeover",
       };
     case "sim_swapping_only":
       return {
@@ -753,8 +802,19 @@ function initEmergencyPlanForm() {
       return;
       }
       if (!emergencyPayload.fraud_type) {
-        resultEl.textContent =
-          "This fraud category is pending backend mapping validation. No emergency guidance was invented.";
+        resultEl.innerHTML = `
+          <div class="guidance-box unsupported-guidance">
+            <h4>Tailored Backend Guidance Unavailable</h4>
+            <p><strong>Status:</strong> <code>${emergencyPayload.frontend_fraud_category}</code> is not mapped to a backend emergency plan yet. This is not a completed emergency plan.</p>
+            <ol>
+              <li>Contact your bank immediately to freeze cards, accounts, UPI handles, or net banking.</li>
+              <li>Call the National Cyber Crime Helpline at <strong>1930</strong> right away.</li>
+              <li>File a report at <strong>cybercrime.gov.in</strong> and keep screenshots, UTR/reference numbers, and call logs.</li>
+            </ol>
+            <p class="disclaimer">RBI/bank refund or compensation is not guaranteed and depends on official bank &amp; RBI review.</p>
+          </div>
+        `;
+        btn.disabled = false;
         return;
       }
 
