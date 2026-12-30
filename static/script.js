@@ -801,11 +801,19 @@ function initEmergencyPlanForm() {
           "margin: 6px 2px 0; font-size: 13px; color: #cbd5e1;";
         meta.textContent = metaParts.join(" • ");
         resultEl.appendChild(meta);
-        const deadlines = payload.reporting_deadlines;
+      }
+
+      const deadlines = payload.reporting_deadlines;
       if (deadlines && (Array.isArray(deadlines) ? deadlines.length : Object.keys(deadlines).length)) {
         const deadlineItems = Array.isArray(deadlines)
-          ? deadlines.map((d) => (typeof d === "string" ? d : JSON.stringify(d)))
-          : Object.entries(deadlines).map(([k, v]) => `${k}: ${v}`);
+          ? deadlines.map((d) =>
+              typeof d === "string"
+                ? d
+                : d?.label || d?.window || d?.deadline || d?.description || JSON.stringify(d)
+            )
+          : Object.entries(deadlines).map(([k, v]) =>
+              `${k}: ${typeof v === "string" ? v : v?.window || v?.deadline || v?.label || JSON.stringify(v)}`
+            );
         resultEl.appendChild(
           buildSection(
             "⏱️ Reporting Deadlines:",
@@ -818,28 +826,27 @@ function initEmergencyPlanForm() {
       }
 
       const checklist = payload.evidence_checklist;
-const checklistItems = Array.isArray(checklist?.items)
-  ? checklist.items
-  : Array.isArray(checklist)
-    ? checklist
-    : [];
+      const checklistItems = Array.isArray(checklist?.items)
+        ? checklist.items
+        : Array.isArray(checklist)
+          ? checklist
+          : [];
 
-if (checklistItems.length) {
-  const checklistLabels = checklistItems.map((item) => {
-    if (typeof item === "string") return item;
-    const base = item?.label || item?.item || JSON.stringify(item);
-    return item?.required ? `${base} (Required)` : base;
-  });
-  resultEl.appendChild(
-    buildSection(
-      "📋 Evidence Checklist:",
-      "rgba(34, 197, 94, 0.08)",
-      "#22c55e",
-      checklistLabels,
-      checklist?.description || "Save screenshots, SMS alerts, and transaction IDs."
-    )
-  );
-}
+      if (checklistItems.length) {
+        const checklistLabels = checklistItems.map((item) => {
+          if (typeof item === "string") return item;
+          const base = item?.label || item?.item || JSON.stringify(item);
+          return item?.required ? `${base} (Required)` : base;
+        });
+        resultEl.appendChild(
+          buildSection(
+            "📋 Evidence Checklist:",
+            "rgba(34, 197, 94, 0.08)",
+            "#22c55e",
+            checklistLabels,
+            checklist?.description || "Save screenshots, SMS alerts, and transaction IDs."
+          )
+        );
       }
       const rbi = guidance?.rbi_guidance;
 if (rbi && typeof rbi === "object") {
