@@ -780,16 +780,26 @@ function getLetterPayload() {
     },
   };
 }
-
+function validateGoldenHourForm() {
+  const form = document.getElementById("golden-hour-form");
+  if (!form) return true;
+  if (typeof form.reportValidity === "function" && !form.reportValidity()) {
+    return false;
+  }
+  return true;
+}
 function initEmergencyPlanForm() {
   const btn = document.getElementById("get-plan-btn");
   const resultEl = document.getElementById("emergency-plan-result");
   if (!btn || !resultEl) return;
 
   btn.addEventListener("click", async () => {
-    resultEl.removeAttribute("hidden");
-    resultEl.textContent = "Generating your emergency action plan...";
-    btn.disabled = true;
+      if (!validateGoldenHourForm()) {
+        return;
+      }
+      resultEl.removeAttribute("hidden");
+      resultEl.textContent = "Generating your emergency action plan...";
+      btn.disabled = true;
 
     try {
       const emergencyPayload = getEmergencyPayload();
@@ -980,6 +990,9 @@ function initLetterGenerator() {
 
   if (previewBtn) {
     previewBtn.addEventListener("click", async () => {
+      if (!validateGoldenHourForm()) {
+     return;
+      }
       showStatus("Generating letter preview...");
       previewBtn.disabled = true;
 
@@ -1001,6 +1014,9 @@ function initLetterGenerator() {
 
   if (downloadBtn) {
     downloadBtn.addEventListener("click", async () => {
+      if (!validateGoldenHourForm()) {
+     return;
+     }
       showStatus("Preparing PDF download...");
       downloadBtn.disabled = true;
 
@@ -1042,7 +1058,9 @@ function initLetterGenerator() {
         document.body.appendChild(a);
         a.click();
         a.remove();
-        URL.revokeObjectURL(url);
+        setTimeout(() => {
+          URL.revokeObjectURL(url);
+        }, 60000);
         showStatus("PDF downloaded successfully.");
       } catch (err) {
         showStatus(err?.message || "Failed to download PDF.");

@@ -46,6 +46,9 @@
       <div class="actions" style="margin-bottom: 14px;">
         <button id="toggle-emergency-btn" type="button" class="btn-primary">Yes, I've faced fraud — show steps</button>
       </div>
+      <div class="note" style="margin-bottom: 12px; padding: 10px 12px; border-left: 4px solid #ef4444; background: rgba(239, 68, 68, 0.08);">
+        <strong>Immediate Emergency Action:</strong> Contact your bank immediately to freeze cards, UPI, or accounts, and call the National Cybercrime Helpline at <strong>1930</strong>.
+      </div>
       <div id="emergency-details" hidden>
         <ol class="steps">
           <li>Block cards/UPI and contact your bank's official helpline immediately.</li>
@@ -118,8 +121,11 @@
           <option value="qr_payment_scam">QR Code / Payment Request Scam</option>
           <option value="sim_swapping_account_compromise">SIM Swapping (with Account Compromise)</option>
           <option value="sim_swapping_only">SIM Swapping Only (Telecom guidance)</option>
-          <option value="loan_app_fraud">Loan App Fraud (Pending validation)</option>
-          <option value="digital_arrest">Digital Arrest Scam (Pending validation)</option>
+          <option value="sim_swapping_only">SIM Swapping Only (Telecom guidance)</option>
+          <optgroup label="Unsupported (General Guidance Only)">
+            <option value="loan_app_fraud">Loan App Fraud (Unsupported)</option>
+            <option value="digital_arrest">Digital Arrest Scam (Unsupported)</option>
+          </optgroup>
         </select>
       </div>
 
@@ -182,6 +188,10 @@
             <label for="incident-summary">Brief Description of What Happened</label>
             <textarea id="incident-summary" name="description" placeholder="Describe how the transaction or fraud happened..." required></textarea>
           </div>
+
+          <p class="note" style="margin: 0;">
+            Note: Bank-specific <code>bank_category</code> guidance is currently unavailable; please follow your bank's official helpline alongside the general steps below.
+          </p>
 
           <div class="actions">
             <button id="get-plan-btn" type="button" class="btn-primary">Generate Action Plan</button>
