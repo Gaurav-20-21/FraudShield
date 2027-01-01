@@ -84,12 +84,9 @@ function normalizeUrlForMatch(rawUrl) {
 
     return `${protocol}//${host}${portPart}${path}${queryPart}${hashPart}`;
   } catch {
-    const sanitized = trimmed.replace(
-      /^(([a-z][a-z0-9+.-]*:\/\/)?)[^/?#]*@/i,
-      "$1"
-    );
-
-    return sanitized.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+    return trimmed
+      .replace(/^([a-z][a-z0-9+.-]*:\/\/)?[^/?#\s@]+@/i, "$1")
+      .replace(/\/+$/, "");
   }
 }
 
@@ -352,18 +349,18 @@ async function analyzeInputs() {
     const reasons = uniqueList(successes.flatMap((item) => item.reasons));
     const seenSteps = new Set();
     const next_steps = successes
-  .flatMap((item) => item.next_steps)
-  .filter((step) => {
-    const key = String(step || "")
-      .toLowerCase()
-      .replace(/\bplease\b/g, " ")
-      .replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-    if (!key || seenSteps.has(key)) return false;
-    seenSteps.add(key);
-    return true;
-  });
+      .flatMap((item) => item.next_steps)
+      .filter((step) => {
+        const key = String(step || "")
+          .toLowerCase()
+          .replace(/\bplease\b/g, " ")
+          .replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (!key || seenSteps.has(key)) return false;
+        seenSteps.add(key);
+        return true;
+      });
 
     const level = levelText.toLowerCase();
     const partialTag = failures.length > 0 ? " • Partial" : "";
@@ -478,3 +475,660 @@ function clearInputs() {
 
 checkBtn.addEventListener("click", analyzeInputs);
 clearBtn.addEventListener("click", clearInputs);
+
+const TRACKER_STORAGE_KEY = "fraudshield_golden_hour_tracker_v1";
+
+function initResponseTracker() {
+  const tracker = document.getElementById("response-tracker");
+  const progressEl = document.getElementById("tracker-progress");
+  const resetBtn = document.getElementById("reset-tracker-btn");
+  if (!tracker) return;
+
+  const checkboxes = Array.from(
+    tracker.querySelectorAll('input[type="checkbox"][data-step]')
+  );
+
+  function readState() {
+    try {
+      return JSON.parse(localStorage.getItem(TRACKER_STORAGE_KEY)) || {};
+    } catch {
+      return {};
+    }
+  }
+
+  function writeState(state) {
+    try {
+      localStorage.setItem(TRACKER_STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Ignore storage quota/privacy-mode errors
+    }
+  }
+
+  function formatTimestamp(isoString) {
+    if (!isoString) return "";
+    const parsed = new Date(isoString);
+    return Number.isNaN(parsed.getTime()) ? isoString : parsed.toLocaleString();
+  }
+
+  function getOrCreateStampEl(cb) {
+    const step = cb.dataset.step;
+    const container = cb.closest("label") || cb.parentElement;
+    if (!container) return null;
+    let stampEl = container.querySelector(`[data-tracker-timestamp="${step}"]`);
+    if (!stampEl) {
+      stampEl = document.createElement("span");
+      stampEl.dataset.trackerTimestamp = step;
+      stampEl.style.cssText = "margin-left: 8px; font-size: 12px; color: #94a3b8;";
+      container.appendChild(stampEl);
+    }
+    return stampEl;
+  }
+
+  function renderStamp(cb, isoTimestamp) {
+    const stampEl = getOrCreateStampEl(cb);
+    if (!stampEl) return;
+    if (cb.checked && isoTimestamp) {
+      stampEl.textContent = `Completed: ${formatTimestamp(isoTimestamp)}`;
+      stampEl.title = isoTimestamp;
+    } else {
+      stampEl.textContent = "";
+      stampEl.removeAttribute("title");
+    }
+  }
+
+  function updateProgress() {
+    const checkedCount = checkboxes.filter((cb) => cb.checked).length;
+    if (progressEl) {
+      progressEl.textContent = `${checkedCount} of ${checkboxes.length} steps completed`;
+    }
+  }
+
+  const saved = readState();
+  checkboxes.forEach((cb) => {
+    const entry = saved[cb.dataset.step];
+    const isoTimestamp =
+      typeof entry === "string"
+        ? entry
+        : entry && typeof entry === "object" && entry.completedAt
+          ? entry.completedAt
+          : "";
+    cb.checked = Boolean(isoTimestamp || entry === true);
+    renderStamp(cb, isoTimestamp);
+
+    cb.addEventListener("change", () => {
+      const next = readState();
+      if (cb.checked) {
+        const nowIso = new Date().toISOString();
+        next[cb.dataset.step] = nowIso;
+        renderStamp(cb, nowIso);
+      } else {
+        delete next[cb.dataset.step];
+        renderStamp(cb, "");
+      }
+      writeState(next);
+      updateProgress();
+    });
+  });
+
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      checkboxes.forEach((cb) => {
+        cb.checked = false;
+        renderStamp(cb, "");
+      });
+      try {
+        localStorage.removeItem(TRACKER_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+      updateProgress();
+    });
+  }
+
+  updateProgress();
+}
+
+function initEmergencyToggle() {
+  const toggleBtn = document.getElementById("toggle-emergency-btn");
+  const details = document.getElementById("emergency-details");
+  if (!toggleBtn || !details) return;
+
+  toggleBtn.addEventListener("click", () => {
+    const isHidden = details.hasAttribute("hidden");
+    if (isHidden) {
+      details.removeAttribute("hidden");
+      toggleBtn.textContent = "Hide emergency steps";
+    } else {
+      details.setAttribute("hidden", "");
+      toggleBtn.textContent = "Yes, I've faced fraud — show steps";
+    }
+  });
+}
+
+async function postJsonRaw(url, payload) {
+  let response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new Error("Could not reach backend. Make sure app.py is running.");
+  }
+
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error(
+      response.ok
+        ? "Received invalid JSON from server."
+        : `Server returned an invalid response (HTTP ${response.status}).`
+    );
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      data?.error || data?.message || `Request failed (HTTP ${response.status}).`
+    );
+  }
+
+  return data;
+}
+
+function mapFraudTypeFromMode(mode) {
+  switch (mode) {
+    case "UPI":
+    case "UPI / Instant Transfer":
+      return "upi_fraud";
+    case "Debit Card":
+    case "Credit Card":
+      return "card_fraud";
+    case "Net Banking":
+      return "net_banking_fraud";
+    case "Wallet":
+      return "wallet_fraud";
+    default:
+      return "financial_fraud";
+  }
+}
+
+function normalizeTime24h(rawTime) {
+  const trimmed = (rawTime || "").trim();
+  if (/^\d{2}:\d{2}(:\d{2})?$/.test(trimmed)) {
+    return trimmed.slice(0, 5);
+  }
+  const match = trimmed.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (!match) return trimmed;
+  let hours = Number(match[1]);
+  const minutes = match[2];
+  const period = match[3].toUpperCase();
+  if (period === "PM" && hours < 12) hours += 12;
+  if (period === "AM" && hours === 12) hours = 0;
+  return `${String(hours).padStart(2, "0")}:${minutes}`;
+}
+
+function resolveFraudTypePayload(frontendCategoryId, paymentMode) {
+  const mode = (paymentMode || "").trim().toLowerCase();
+
+  switch (frontendCategoryId) {
+    // Existing confirmed canonical values (unchanged)
+    case "phishing":
+    case "social engineering":
+    case "impersonation":
+    case "account takeover":
+    case "malware":
+    case "remote access scam":
+    case "unauthorized transaction":
+    case "card fraud":
+    case "UPI fraud":
+      return {
+        frontend_fraud_category: frontendCategoryId,
+        fraud_type: frontendCategoryId,
+      };
+
+    // 4. QR Code and Payment Request Scams
+    case "qr_payment_scam":
+      return {
+        frontend_fraud_category: frontendCategoryId,
+        fraud_type: mode === "upi" ? "UPI fraud" : null, // Other modes pending validation
+      };
+
+    // 5. SIM Swapping (account compromise -> account takeover; SIM-only -> no exact mapping)
+    case "sim_swapping_account_compromise":
+      return {
+        frontend_fraud_category: frontendCategoryId,
+        fraud_type: "account takeover",
+      };
+    case "sim_swapping_only":
+      return {
+        frontend_fraud_category: frontendCategoryId,
+        fraud_type: null,
+        requires_telecom_guidance: true,
+      };
+
+    // 3 & 6. Unresolved / Pending validation — do not hardcode
+    case "loan_app_fraud":
+    case "digital_arrest":
+    case "online_shopping":
+      return {
+        frontend_fraud_category: frontendCategoryId,
+        fraud_type: null,
+      };
+
+    default:
+      return {
+        frontend_fraud_category: frontendCategoryId,
+        fraud_type: null,
+      };
+  }
+}
+function getEmergencyResolution() {
+  const frontendCategoryId = document.getElementById("fraud-type")?.value || "";
+  const paymentMode = document.getElementById("payment-mode")?.value || "";
+  return resolveFraudTypePayload(frontendCategoryId, paymentMode);
+}
+
+function renderTelecomGuidance(targetEl, frontendCategoryId) {
+  if (!targetEl) return;
+  targetEl.innerHTML = `
+    <div class="guidance-box telecom-guidance">
+      <h4>SIM Swap / Telecom Guidance</h4>
+      <p><strong>Status:</strong> Telecom-only handling required for <code>${frontendCategoryId}</code>. No unsupported fraud type was sent to the backend.</p>
+      <ol>
+        <li>Call your telecom operator immediately to block/reverse the SIM swap or MNP request.</li>
+        <li>Request temporary call, SMS, and OTP barring if your number is compromised.</li>
+        <li>Log out of email, banking, and UPI sessions from other devices and alert your bank.</li>
+      </ol>
+      <p class="disclaimer">RBI/bank refund or compensation is not guaranteed and depends on official bank &amp; RBI review.</p>
+    </div>
+  `;
+}
+function getEmergencyPayload() {
+  const frontendCategoryId = document.getElementById("fraud-type")?.value || "";
+  const paymentMode = document.getElementById("payment-mode")?.value || "";
+  const resolved = resolveFraudTypePayload(frontendCategoryId, paymentMode);
+
+  const payload = {
+    frontend_fraud_category: resolved.frontend_fraud_category,
+    payment_mode: paymentMode,
+    transaction_date: document.getElementById("transaction-date")?.value || "",
+    transaction_time: document.getElementById("transaction-time")?.value || "",
+  };
+
+  if (resolved.fraud_type) {
+    payload.fraud_type = resolved.fraud_type;
+  }
+
+  return payload;
+}
+
+function getLetterPayload() {
+  const rawAmount = document.getElementById("amount-lost")?.value.trim() || "";
+  const parsedAmount = Number(rawAmount);
+
+  return {
+    details: {
+      customer_name: document.getElementById("customer-name")?.value.trim() || document.getElementById("victim-name")?.value.trim() || "",
+      bank_name: document.getElementById("bank-name")?.value.trim() || "",
+      masked_account: document.getElementById("masked-account")?.value.trim() || document.getElementById("account-number")?.value.trim() || "",
+      transaction_date: document.getElementById("transaction-date")?.value || "",
+      amount: rawAmount !== "" && Number.isFinite(parsedAmount) ? parsedAmount : rawAmount,
+      utr_id: document.getElementById("txn-id")?.value.trim() || "",
+      incident_summary: document.getElementById("incident-summary")?.value.trim() || "",
+    },
+  };
+}
+function validateFormScope(ids) {
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el && typeof el.reportValidity === "function" && !el.reportValidity()) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function validateEmergencyPlanForm() {
+    return validateFormScope([
+      "fraud-type",
+      "payment-mode",
+      "incident-datetime",
+    ]);
+  }
+
+  function validateLetterForm() {
+    const form = document.getElementById("golden-hour-form");
+    if (!form) return true;
+    if (typeof form.reportValidity === "function" && !form.reportValidity()) {
+      return false;
+    }
+    return true;
+  }
+function initEmergencyPlanForm() {
+  const btn = document.getElementById("get-plan-btn");
+  const resultEl = document.getElementById("emergency-plan-result");
+  if (!btn || !resultEl) return;
+
+  btn.addEventListener("click", async () => {
+      if (!validateEmergencyPlanForm()) {
+        return;
+      }
+      resultEl.removeAttribute("hidden");
+      resultEl.textContent = "Generating your emergency action plan...";
+      btn.disabled = true;
+
+    try {
+      const emergencyPayload = getEmergencyPayload();
+      const resolution = getEmergencyResolution();
+      if (resolution.requires_telecom_guidance) {
+      renderTelecomGuidance(resultEl, resolution.frontend_fraud_category);
+      btn.disabled = false;
+      return;
+      }
+      if (!emergencyPayload.fraud_type) {
+        resultEl.innerHTML = `
+          <div class="guidance-box unsupported-guidance">
+            <h4>Tailored Backend Guidance Unavailable</h4>
+            <p><strong>Status:</strong> <code>${emergencyPayload.frontend_fraud_category}</code> is not mapped to a backend emergency plan yet. This is not a completed emergency plan.</p>
+            <ol>
+              <li>Contact your bank immediately to freeze cards, accounts, UPI handles, or net banking.</li>
+              <li>Call the National Cyber Crime Helpline at <strong>1930</strong> right away.</li>
+              <li>File a report at <strong>cybercrime.gov.in</strong> and keep screenshots, UTR/reference numbers, and call logs.</li>
+            </ol>
+            <p class="disclaimer">RBI/bank refund or compensation is not guaranteed and depends on official bank &amp; RBI review.</p>
+          </div>
+        `;
+        btn.disabled = false;
+        return;
+      }
+
+      const res = await postJsonRaw(
+        "/api/emergency-response",
+        emergencyPayload
+      );
+      const payload = res?.data || res || {};
+      resultEl.textContent = "";
+
+      const steps =
+        payload.actions ||
+        payload.steps ||
+        payload.next_steps ||
+        payload.plan ||
+        [];
+      const listItems = Array.isArray(steps)
+        ? steps.map((s) => {
+            if (typeof s === "string") return s;
+            if (!s || typeof s !== "object") return "";
+            const title = s.title || s.step || "";
+            const detail =
+              s.action || s.description || s.instruction || s.details || s.text || "";
+            if (title && detail && detail !== title) {
+              return `${title}: ${detail}`;
+            }
+            return detail || title || JSON.stringify(s);
+          })
+        : [];
+
+      const box = buildSection(
+        "🚨 Prioritized Golden Hour Steps:",
+        "rgba(56, 189, 248, 0.08)",
+        "#38bdf8",
+        listItems,
+        "Call 1930 immediately and contact your bank's official helpline."
+      );
+      resultEl.appendChild(box);
+
+      const guidance = payload.reporting_guidance || {};
+      const metaParts = [
+        guidance.warning,
+        guidance.helpline ? `Helpline: ${guidance.helpline}` : "",
+        guidance.portal ? `Portal: ${guidance.portal}` : "",
+      ].filter(Boolean);
+
+      if (metaParts.length) {
+        const meta = document.createElement("p");
+        meta.style.cssText =
+          "margin: 6px 2px 0; font-size: 13px; color: #cbd5e1;";
+        meta.textContent = metaParts.join(" • ");
+        resultEl.appendChild(meta);
+      }
+
+      const deadlines = payload.reporting_deadlines;
+      if (deadlines && (Array.isArray(deadlines) ? deadlines.length : Object.keys(deadlines).length)) {
+        const deadlineItems = Array.isArray(deadlines)
+          ? deadlines.map((d) =>
+              typeof d === "string"
+                ? d
+                : d?.label || d?.window || d?.deadline || d?.description || JSON.stringify(d)
+            )
+          : Object.entries(deadlines).map(([k, v]) => {
+              if (typeof v === "string") return `${k}: ${v}`;
+              if (Array.isArray(v)) {
+                const items = v.filter(Boolean).map((item) =>
+                  typeof item === "string" ? item : item?.window || item?.deadline || item?.label || JSON.stringify(item)
+                );
+                return `${k}: ${items.length ? items.join(" ") : "None specified"}`;
+              }
+              return `${k}: ${v?.window || v?.deadline || v?.label || JSON.stringify(v)}`;
+            });
+        resultEl.appendChild(
+          buildSection(
+            "⏱️ Reporting Deadlines:",
+            "rgba(245, 158, 11, 0.08)",
+            "#f59e0b",
+            deadlineItems,
+            "Report immediately to your bank and 1930."
+          )
+        );
+      }
+
+      const checklist = payload.evidence_checklist;
+      const checklistItems = Array.isArray(checklist?.items)
+        ? checklist.items
+        : Array.isArray(checklist)
+          ? checklist
+          : [];
+
+      if (checklistItems.length) {
+        const checklistLabels = checklistItems.map((item) => {
+          if (typeof item === "string") return item;
+          const base = item?.label || item?.item || JSON.stringify(item);
+          return item?.required ? `${base} (Required)` : base;
+        });
+        resultEl.appendChild(
+          buildSection(
+            "📋 Evidence Checklist:",
+            "rgba(34, 197, 94, 0.08)",
+            "#22c55e",
+            checklistLabels,
+            checklist?.description || "Save screenshots, SMS alerts, and transaction IDs."
+          )
+        );
+      }
+      const formatRbiValue = (val, fallback) => {
+        if (val == null || val === "") return fallback;
+        if (typeof val === "string" || typeof val === "number" || typeof val === "boolean") {
+          return String(val);
+        }
+        if (Array.isArray(val)) {
+          const parts = val.map((v) => formatRbiValue(v, "")).filter(Boolean);
+          return parts.length ? parts.join("; ") : fallback;
+        }
+        if (typeof val === "object") {
+          const parts = Object.entries(val)
+            .map(([k, v]) => {
+              const formatted = formatRbiValue(v, "");
+              return formatted ? `${k}: ${formatted}` : "";
+            })
+            .filter(Boolean);
+          return parts.length ? parts.join(" | ") : fallback;
+        }
+        return fallback;
+      };
+
+      const rbi = guidance?.rbi_guidance;
+      if (rbi && typeof rbi === "object") {
+        const conditionsText = formatRbiValue(rbi.conditions, "None specified");
+
+        const rbiLines = [
+          `Regime: ${formatRbiValue(rbi.regime, "Not specified")}`,
+          `Message: ${formatRbiValue(rbi.message, "No additional RBI guidance note provided.")}`,
+          `Applicable direction: ${formatRbiValue(rbi.applicable_direction, "Pending official RBI Direction / bank review")}`,
+          `Conditions: ${conditionsText}`,
+          `Compensation: ${formatRbiValue(rbi.compensation, "Subject to bank & RBI assessment (not guaranteed)")}`,
+        ];
+
+        resultEl.appendChild(
+          buildSection(
+            "🏦 RBI Guidance (Non-Binding Summary):",
+            "rgba(148, 163, 184, 0.12)",
+            "#94a3b8",
+            rbiLines,
+            guidance?.warning || "Subject to bank and RBI verification; refund or compensation is not guaranteed."
+          )
+        );
+      }
+    } catch (err) {
+      resultEl.textContent =
+        err?.message || "Failed to generate emergency plan.";
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+function initLetterGenerator() {
+  const previewEl = document.getElementById("letter-preview");
+  const statusEl = document.getElementById("letter-status");
+  const previewBtn = document.getElementById("generate-letter-btn");
+  const downloadBtn = document.getElementById("download-letter-btn");
+  if (!previewEl || !statusEl) return;
+
+  function showStatus(msg) {
+    statusEl.removeAttribute("hidden");
+    statusEl.textContent = msg;
+  }
+
+  function extractLetterText(res) {
+    return (
+      res?.data?.letter_text ||
+      res?.letter_text ||
+      res?.letter ||
+      res?.content ||
+      res?.text ||
+      ""
+    );
+  }
+
+  function getPreviewText() {
+    return "value" in previewEl
+      ? previewEl.value
+      : previewEl.textContent;
+  }
+
+  function setPreviewText(text) {
+    if ("value" in previewEl) {
+      previewEl.value = text;
+    } else {
+      previewEl.textContent = text;
+    }
+    previewEl.style.display = "block";
+  }
+
+  if (previewBtn) {
+    previewBtn.addEventListener("click", async () => {
+      if (!validateEmergencyPlanForm()) {
+     return;
+      }
+      showStatus("Generating letter preview...");
+      previewBtn.disabled = true;
+
+      try {
+        const res = await postJsonRaw(
+          "/api/generate-letter",
+          getLetterPayload()
+        );
+        const letterText = extractLetterText(res) || JSON.stringify(res, null, 2);
+        setPreviewText(letterText);
+        showStatus("Letter preview ready. You can edit it above before downloading.");
+      } catch (err) {
+        showStatus(err?.message || "Failed to generate letter preview.");
+      } finally {
+        previewBtn.disabled = false;
+      }
+    });
+  }
+
+  if (downloadBtn) {
+    downloadBtn.addEventListener("click", async () => {
+      if (!validateLetterForm()) {
+     return;
+     }
+      showStatus("Preparing PDF download...");
+      downloadBtn.disabled = true;
+
+      try {
+        let letterText = getPreviewText().trim();
+        if (!letterText) {
+          const genRes = await postJsonRaw(
+            "/api/generate-letter",
+            getLetterPayload()
+          );
+          letterText = extractLetterText(genRes);
+          if (letterText) {
+            setPreviewText(letterText);
+          }
+        }
+
+        const response = await fetch("/api/download-letter", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ letter_text: letterText }),
+        });
+
+        if (!response.ok) {
+          let errMsg = `PDF download failed (HTTP ${response.status}).`;
+          try {
+            const errData = await response.json();
+            errMsg = errData?.error || errData?.message || errMsg;
+          } catch {
+            // Keep default message
+          }
+          throw new Error(errMsg);
+        }
+
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "fraud-complaint-letter.pdf";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => {
+          URL.revokeObjectURL(url);
+        }, 60000);
+        showStatus("PDF downloaded successfully.");
+      } catch (err) {
+        showStatus(err?.message || "Failed to download PDF.");
+      } finally {
+        downloadBtn.disabled = false;
+      }
+    });
+  }
+}
+
+function initGoldenHourUI() {
+  initResponseTracker();
+  initEmergencyToggle();
+  initEmergencyPlanForm();
+  initLetterGenerator();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initGoldenHourUI);
+} else {
+  initGoldenHourUI();
+}
