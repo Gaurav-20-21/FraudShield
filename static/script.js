@@ -780,21 +780,39 @@ function getLetterPayload() {
     },
   };
 }
-function validateGoldenHourForm() {
-  const form = document.getElementById("golden-hour-form");
-  if (!form) return true;
-  if (typeof form.reportValidity === "function" && !form.reportValidity()) {
-    return false;
+function validateFormScope(ids) {
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el && typeof el.reportValidity === "function" && !el.reportValidity()) {
+        return false;
+      }
+    }
+    return true;
   }
-  return true;
-}
+
+  function validateEmergencyPlanForm() {
+    return validateFormScope([
+      "fraud-type",
+      "payment-mode",
+      "incident-datetime",
+    ]);
+  }
+
+  function validateLetterForm() {
+    const form = document.getElementById("golden-hour-form");
+    if (!form) return true;
+    if (typeof form.reportValidity === "function" && !form.reportValidity()) {
+      return false;
+    }
+    return true;
+  }
 function initEmergencyPlanForm() {
   const btn = document.getElementById("get-plan-btn");
   const resultEl = document.getElementById("emergency-plan-result");
   if (!btn || !resultEl) return;
 
   btn.addEventListener("click", async () => {
-      if (!validateGoldenHourForm()) {
+      if (!validateEmergencyPlanForm()) {
         return;
       }
       resultEl.removeAttribute("hidden");
@@ -990,7 +1008,7 @@ function initLetterGenerator() {
 
   if (previewBtn) {
     previewBtn.addEventListener("click", async () => {
-      if (!validateGoldenHourForm()) {
+      if (!validateEmergencyPlanForm()) {
      return;
       }
       showStatus("Generating letter preview...");
@@ -1014,7 +1032,7 @@ function initLetterGenerator() {
 
   if (downloadBtn) {
     downloadBtn.addEventListener("click", async () => {
-      if (!validateGoldenHourForm()) {
+      if (!validateLetterForm()) {
      return;
      }
       showStatus("Preparing PDF download...");

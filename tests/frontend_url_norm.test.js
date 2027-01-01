@@ -19,8 +19,10 @@ assert.equal(
   "http://example.com/path"
 );
 
-// Fallback path
-const fallbackOut = normalizeUrlForMatch("alice:secret@[invalid-host]/path/");
-assert.ok(!fallbackOut.includes("alice") && !fallbackOut.includes("secret"));
+// Fallback path (exact expected normalized output)
+assert.equal(
+  normalizeUrlForMatch("alice:secret@[invalid-host]/path/"),
+  "[invalid-host]/path"
+);
 
 console.log("PASS: normalizeUrlForMatch credential tests");
