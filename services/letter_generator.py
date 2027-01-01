@@ -186,7 +186,7 @@ def _validate_amount(value: Any) -> str:
         raise LetterInputError("amount must be a valid positive number.") from exc
     if not amount.is_finite() or amount <= 0 or amount > Decimal("999999999999999.99"):
         raise LetterInputError("amount must be a positive finite value within the supported range.")
-    return format(amount, ",.2f")
+    return f"\u20b9{format(amount, ',.2f')}"
 
 
 def _validate_transaction_date(value: Any) -> str:

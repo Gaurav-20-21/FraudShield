@@ -46,7 +46,7 @@ class LetterGeneratorTests(unittest.TestCase):
         self.assertIn("Subject: Complaint Regarding Unauthorized Financial Transaction", letter)
         self.assertIn("I, Asha Rao", letter)
         self.assertIn("Example Bank", letter)
-        self.assertIn("INR 12,500.50", letter)
+        self.assertIn("\u20b912,500.50", letter)
         self.assertIn("UTR-ABC-98765", letter)
         self.assertIn("I noticed a transaction I did not authorise", letter)
         self.assertIn("register this report as a complaint", letter)
