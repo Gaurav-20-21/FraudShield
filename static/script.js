@@ -858,12 +858,18 @@ function initEmergencyPlanForm() {
         payload.plan ||
         [];
       const listItems = Array.isArray(steps)
-        ? steps.map((s) =>
-            typeof s === "string"
-              ? s
-              : s?.title || s?.step || JSON.stringify(s)
-          )
-        : [String(steps)];
+        ? steps.map((s) => {
+            if (typeof s === "string") return s;
+            if (!s || typeof s !== "object") return "";
+            const title = s.title || s.step || "";
+            const detail =
+              s.action || s.description || s.instruction || s.details || s.text || "";
+            if (title && detail && detail !== title) {
+              return `${title}: ${detail}`;
+            }
+            return detail || title || JSON.stringify(s);
+          })
+        : [];
 
       const box = buildSection(
         "🚨 Prioritized Golden Hour Steps:",
@@ -934,31 +940,49 @@ function initEmergencyPlanForm() {
           )
         );
       }
+      const formatRbiValue = (val, fallback) => {
+        if (val == null || val === "") return fallback;
+        if (typeof val === "string" || typeof val === "number" || typeof val === "boolean") {
+          return String(val);
+        }
+        if (Array.isArray(val)) {
+          const parts = val.map((v) => formatRbiValue(v, "")).filter(Boolean);
+          return parts.length ? parts.join("; ") : fallback;
+        }
+        if (typeof val === "object") {
+          const parts = Object.entries(val)
+            .map(([k, v]) => {
+              const formatted = formatRbiValue(v, "");
+              return formatted ? `${k}: ${formatted}` : "";
+            })
+            .filter(Boolean);
+          return parts.length ? parts.join(" | ") : fallback;
+        }
+        return fallback;
+      };
+
       const rbi = guidance?.rbi_guidance;
-if (rbi && typeof rbi === "object") {
-  const conditionsText =
-    Array.isArray(rbi.conditions) && rbi.conditions.length
-      ? rbi.conditions.join("; ")
-      : "None specified";
+      if (rbi && typeof rbi === "object") {
+        const conditionsText = formatRbiValue(rbi.conditions, "None specified");
 
-  const rbiLines = [
-    `Regime: ${rbi.regime || "Not specified"}`,
-    `Message: ${rbi.message || "No additional RBI guidance note provided."}`,
-    `Applicable direction: ${rbi.applicable_direction || "Pending official RBI Direction / bank review"}`,
-    `Conditions: ${conditionsText}`,
-    `Compensation: ${rbi.compensation || "Subject to bank & RBI assessment (not guaranteed)"}`
-  ];
+        const rbiLines = [
+          `Regime: ${formatRbiValue(rbi.regime, "Not specified")}`,
+          `Message: ${formatRbiValue(rbi.message, "No additional RBI guidance note provided.")}`,
+          `Applicable direction: ${formatRbiValue(rbi.applicable_direction, "Pending official RBI Direction / bank review")}`,
+          `Conditions: ${conditionsText}`,
+          `Compensation: ${formatRbiValue(rbi.compensation, "Subject to bank & RBI assessment (not guaranteed)")}`,
+        ];
 
-  resultEl.appendChild(
-    buildSection(
-      "🏦 RBI Guidance (Non-Binding Summary):",
-      "rgba(148, 163, 184, 0.12)",
-      "#94a3b8",
-      rbiLines,
-      guidance?.warning || "Subject to bank and RBI verification; refund or compensation is not guaranteed."
-    )
-  );
-}
+        resultEl.appendChild(
+          buildSection(
+            "🏦 RBI Guidance (Non-Binding Summary):",
+            "rgba(148, 163, 184, 0.12)",
+            "#94a3b8",
+            rbiLines,
+            guidance?.warning || "Subject to bank and RBI verification; refund or compensation is not guaranteed."
+          )
+        );
+      }
     } catch (err) {
       resultEl.textContent =
         err?.message || "Failed to generate emergency plan.";
