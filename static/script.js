@@ -903,9 +903,16 @@ function initEmergencyPlanForm() {
                 ? d
                 : d?.label || d?.window || d?.deadline || d?.description || JSON.stringify(d)
             )
-          : Object.entries(deadlines).map(([k, v]) =>
-              `${k}: ${typeof v === "string" ? v : v?.window || v?.deadline || v?.label || JSON.stringify(v)}`
-            );
+          : Object.entries(deadlines).map(([k, v]) => {
+              if (typeof v === "string") return `${k}: ${v}`;
+              if (Array.isArray(v)) {
+                const items = v.filter(Boolean).map((item) =>
+                  typeof item === "string" ? item : item?.window || item?.deadline || item?.label || JSON.stringify(item)
+                );
+                return `${k}: ${items.length ? items.join(" ") : "None specified"}`;
+              }
+              return `${k}: ${v?.window || v?.deadline || v?.label || JSON.stringify(v)}`;
+            });
         resultEl.appendChild(
           buildSection(
             "⏱️ Reporting Deadlines:",
